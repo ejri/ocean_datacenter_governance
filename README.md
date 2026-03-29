@@ -1,62 +1,63 @@
 # Oceanic Data Center Governance Platform
 
-> West Coast Environmental Impact Assessment & Regulation for Oceanic Data Centers
+This repository is organized with separate frontend and backend services and a root Compose file.
 
-## Quick Start
+## Structure
+
+```text
+backend/            # FastAPI service for chat and API endpoints
+frontend/           # React + Vite client application
+docker-compose.yml  # Local multi-service orchestration
+README.md           # Project documentation
+```
+
+Backend layout:
+
+```text
+backend/src/
+	routers/
+	services/
+	utils/
+	main.py
+```
+
+## Run With Compose
+
+1. Copy backend environment file:
 
 ```bash
+cp backend/.env.example backend/.env
+```
+
+2. Set your Anthropic key in backend/.env.
+
+3. Start services from repository root:
+
+```bash
+docker compose up --build
+```
+
+4. Open apps:
+
+- Frontend: http://localhost:3000
+- Backend health: http://localhost:8000/health/
+
+## Frontend Only (without Compose)
+
+```bash
+cd frontend
 npm install
-npm run dev     # → http://localhost:3000
-npm run build   # production build
+npm run dev
 ```
 
-## Architecture
+The frontend sends chat requests to /api/chat/ and expects the backend service to be available.
 
+## Backend Only (without Compose)
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
 ```
-src/
-├── main.jsx                    # React entry point
-├── App.jsx                     # Main app — tab routing & layout
-├── theme.js                    # Design tokens
-├── data/
-│   ├── index.js                # Barrel export
-│   ├── species.js              # 6 focal species thermal thresholds (EPA Region 10)
-│   ├── sites.js                # 5 candidate sites with risk ratings
-│   ├── regulations.js          # 7 regulatory frameworks (US + Canada)
-│   └── sources.js              # Data APIs, plume defaults, migration timing
-└── components/
-    ├── index.js                # Barrel export
-    ├── GlobalStyles.jsx        # CSS injection
-    ├── ui.jsx                  # GlowDot, Badge, RiskBadge
-    ├── ThermalBar.jsx          # Thermal tolerance bar chart
-    ├── PlumeCanvas.jsx         # Animated 2D plume simulation (Canvas API)
-    ├── WestCoastMap.jsx        # SVG interactive map
-    ├── RAGAssistant.jsx        # Claude-powered regulatory Q&A
-    └── MigrationTimeline.jsx   # Salmon migration calendar + shifts
-```
-
-## Tech Stack
-
-- **React 18** + **Vite 6** — UI + build
-- **D3.js** — data visualization
-- **Three.js** — future 3D plume viz
-- **Claude API** — RAG assistant
-
-### Production C-Track Architecture
-
-```
-React + Deck.gl → Rust/Axum API → Python/FastAPI ML → TimescaleDB + pgvector
-ETL: NOAA ERDDAP, NANOOS, WCOFS, DART, SCIP, OBIS
-```
-
-## Features
-
-1. **Site Explorer** — Interactive map, 5 sites, risk ratings, SST data, data source status
-2. **Species Thresholds** — 6 species, thermal bars, comparative vulnerability
-3. **Plume Simulator** — Animated 2D advection-diffusion with regulatory limit lines
-4. **Regulatory Framework** — 7 regulations, binding/advisory status, gap analysis
-5. **Migration Forecasting** — Calendar, shift rates, habitat loss projections, ML roadmap
-6. **AI Assistant** — Claude RAG over regulatory + scientific corpus
-
-## Data Sources
-
-EPA Region 10 (2003), CCME, Canada Fisheries Act, NOAA CoastWatch, NANOOS, WCOFS, DART, DFO SCIP, OBIS, peer-reviewed literature.
