@@ -53,7 +53,7 @@ async def run_chat(messages: list[ChatMessage], model: str, api_key: str) -> str
     agent = Agent(
         model=_to_model_name(model),
         system_prompt=SYSTEM_PROMPT,
-        result_type=str,
+        output_type=str,
     )
     prompt = _build_prompt(messages)
     result = await agent.run(prompt)

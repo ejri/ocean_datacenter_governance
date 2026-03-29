@@ -1,24 +1,14 @@
 [project]
 name = "ocean-dc-backend"
 version = "0.1.0"
-description = "Python backend for Oceanic Data Center Governance"
+description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.14"
 dependencies = [
-    "fastapi>=0.115.0,<0.116.0",
-    "uvicorn[standard]>=0.30.0,<0.31.0",
-    "pydantic>=2.9.0,<3.0.0",
-    "pydantic-settings>=2.6.0,<3.0.0",
-    "pydantic-ai>=0.0.14,<0.1.0",
-    "structlog>=24.1.0,<25.0.0",
+    "fastapi>=0.135.2",
+    "pydantic>=2.12.5",
+    "pydantic-ai>=1.73.0",
+    "pydantic-settings>=2.13.1",
+    "structlog>=25.5.0",
+    "uvicorn>=0.42.0",
 ]
-
-[build-system]
-requires = ["setuptools>=68", "wheel"]
-build-backend = "setuptools.build_meta"
-
-[tool.setuptools]
-package-dir = {"" = "src"}
-
-[tool.setuptools.packages.find]
-where = ["src"]
