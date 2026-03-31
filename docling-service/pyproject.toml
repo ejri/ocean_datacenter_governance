@@ -1,0 +1,12 @@
+[project]
+name = "ocean-docling-service"
+version = "0.1.0"
+description = "Standalone document parsing and chunking microservice using Docling"
+requires-python = ">=3.12"
+dependencies = [
+    "docling>=2.82.0",
+    "docling-core[chunking]>=2.71.0",
+    "fastapi>=0.135.2",
+    "python-multipart>=0.0.22",
+    "uvicorn>=0.42.0",
+]
