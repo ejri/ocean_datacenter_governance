@@ -22,7 +22,7 @@ class ChunkerStrategy(str, Enum):
 @dataclass
 class HybridChunkerConfig:
     tokenizer_model: str = "google/embeddinggemma-300m"
-    max_tokens: int | None = None
+    max_tokens: int | None = 2048
     merge_peers: bool = True
 
 

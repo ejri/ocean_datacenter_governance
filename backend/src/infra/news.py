@@ -9,6 +9,7 @@ import httpx
 import structlog
 
 from src.domain.models import NewsArticle
+from src.domain.protocols import NewsProvider
 
 try:
     from ddgs import DDGS
@@ -21,7 +22,7 @@ except ImportError:
 log = structlog.get_logger()
 
 
-class DuckDuckGoNewsProvider:
+class DuckDuckGoNewsProvider(NewsProvider):
     name = "duckduckgo"
 
     def __init__(
@@ -77,7 +78,7 @@ class DuckDuckGoNewsProvider:
         )
 
 
-class GNewsProvider:
+class GNewsProvider(NewsProvider):
     name = "gnews"
 
     def __init__(
@@ -130,7 +131,7 @@ class GNewsProvider:
         ]
 
 
-class NewsAPIProvider:
+class NewsAPIProvider(NewsProvider):
     name = "newsapi"
 
     def __init__(
@@ -194,15 +195,21 @@ class NewsAPIProvider:
         ]
 
 
-class RSSNewsProvider:
+class RSSNewsProvider(NewsProvider):
     name = "rss"
 
     _DEFAULT_FEEDS: dict[str, str] = {
-        "NOAA Fisheries": "https://www.fisheries.noaa.gov/feeds/news_all.xml",
-        "EPA News": "https://www.epa.gov/newsreleases/search/rss",
+        # ── Survivors (confirmed 200) ─────────────────────────────────────
         "Data Center Dynamics": "https://www.datacenterdynamics.com/en/rss/",
-        "AP Science": "https://apnews.com/hub/science?output=rss",
-        "Reuters Environment": "https://feeds.reuters.com/reuters/environment",
+        "The Register DC": "https://www.theregister.com/data_centre/headlines.atom",
+        "TechCrunch Infrastructure": "https://techcrunch.com/tag/data-centers/feed/",
+        "Tom's Hardware Servers": "https://www.tomshardware.com/feeds/all",
+        "Subsea World News": "https://subseaworldnews.com/feed/",
+        "Offshore Energy": "https://www.offshore-energy.biz/feed/",
+        "Light Reading": "https://www.lightreading.com/rss.xml",
+        # ── Replacements ─────────────────────────────────────────────────
+        "Data Center Post": "https://datacenterpost.com/feed",
+        "Uptime Institute Journal": "https://journal.uptimeinstitute.com/feed",
     }
 
     def __init__(
@@ -221,6 +228,8 @@ class RSSNewsProvider:
             r.raise_for_status()
             root = ET.fromstring(r.text)  # noqa: S314 — trusted RSS feed sources only
             items: list[dict[str, str]] = []
+
+            # RSS 2.0 items
             for item in root.findall(".//item"):
                 items.append(
                     {
@@ -231,6 +240,28 @@ class RSSNewsProvider:
                         "source": source_name,
                     }
                 )
+
+            # Atom entries (e.g. .atom feeds)
+            if not items:
+                ns = {"atom": "http://www.w3.org/2005/Atom"}
+                for entry in root.findall(".//atom:entry", ns):
+                    link_el = entry.find("atom:link[@rel='alternate']", ns)
+                    if link_el is None:
+                        link_el = entry.find("atom:link", ns)
+                    href = link_el.get("href", "") if link_el is not None else ""
+                    summary = entry.findtext("atom:summary", default="", namespaces=ns)
+                    if not summary:
+                        summary = entry.findtext("atom:content", default="", namespaces=ns)
+                    items.append(
+                        {
+                            "title": entry.findtext("atom:title", default="", namespaces=ns),
+                            "url": href,
+                            "description": summary,
+                            "published_at": entry.findtext("atom:updated", default="", namespaces=ns),
+                            "source": source_name,
+                        }
+                    )
+
             return items
         except Exception:
             log.warning("rss_feed_fetch_failed", source=source_name, url=url)
