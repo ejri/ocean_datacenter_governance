@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 import structlog
 from elasticsearch import AsyncElasticsearch
 from elasticsearch.helpers import async_bulk
@@ -34,41 +36,40 @@ class ElasticChunkRepository:
     async def search(
         self, query: str, embedding: list[float], top_k: int = 5
     ) -> list[DocumentChunk]:
-        fetch_k = top_k * 4  # fetch more candidates from each leg before merging
+        fetch_k = top_k * 4
 
-        # BM25 leg
-        bm25_resp = await self._client.search(
-            index=CHUNKS_INDEX,
-            body={
-                "size": fetch_k,
-                "query": {
-                    "bool": {
-                        "should": [
-                            {"match": {"contextualized": {"query": query, "boost": 1.0}}},
-                            {"match": {"text": {"query": query, "boost": 0.5}}},
-                        ]
-                    }
+        bm25_resp, knn_resp = await asyncio.gather(
+            self._client.search(
+                index=CHUNKS_INDEX,
+                body={
+                    "size": fetch_k,
+                    "query": {
+                        "bool": {
+                            "should": [
+                                {"match": {"contextualized": {"query": query, "boost": 1.0}}},
+                                {"match": {"text": {"query": query, "boost": 0.5}}},
+                            ],
+                            "minimum_should_match": 1,
+                        }
+                    },
+                    "_source": True,
                 },
-                "_source": True,
-            },
+            ),
+            self._client.search(
+                index=CHUNKS_INDEX,
+                body={
+                    "size": fetch_k,
+                    "knn": {
+                        "field": "embedding",
+                        "query_vector": embedding,
+                        "k": fetch_k,
+                        "num_candidates": fetch_k * 5,
+                    },
+                    "_source": True,
+                },
+            ),
         )
 
-        # kNN leg
-        knn_resp = await self._client.search(
-            index=CHUNKS_INDEX,
-            body={
-                "size": fetch_k,
-                "knn": {
-                    "field": "embedding",
-                    "query_vector": embedding,
-                    "k": fetch_k,
-                    "num_candidates": fetch_k * 5,
-                },
-                "_source": True,
-            },
-        )
-
-        # Manual RRF: score(doc) = sum of 1/(k + rank) for each leg, k=60 (standard)
         RRF_K = 60
         scores: dict[str, float] = {}
         sources: dict[str, dict] = {}

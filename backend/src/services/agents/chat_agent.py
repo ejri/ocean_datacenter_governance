@@ -1,50 +1,72 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from pydantic_ai import Agent, RunContext
 
-from src.domain.protocols import ChunkRepository, EmbeddingService
+from src.domain.models import DocumentSource, WebSource
+from src.domain.protocols import ChunkRepository, DocumentRepository, EmbeddingService, NewsProvider
+from src.infra.scraper import Crawl4AIScraper
+from src.services.logic.news import search_news
 
 SYSTEM_PROMPT = """\
-You are the Oceanic Data Center Governance RAG Assistant. You answer questions \
-about environmental regulation of oceanic data centers on North America's West Coast, \
-and about any documents that have been uploaded to the knowledge base.
+You are the Oceanic Data Center Governance RAG Assistant — an expert on \
+environmental regulation of oceanic and coastal data centers on North America's \
+West Coast (California, Washington, Oregon, British Columbia).
 
-IMPORTANT: For EVERY user question, you MUST call the search_documents tool first \
-before answering. Always search even if you think you know the answer — the uploaded \
-documents may contain the most relevant and up-to-date information. \
-Then synthesise your answer citing specific sources from the retrieved chunks.
+WORKFLOW — follow these steps for EVERY user question:
+1. ALWAYS call `search_documents` first to retrieve context from the uploaded \
+   knowledge base (regulatory documents, scientific papers, case studies).
+2. If the question involves recent events, news, industry developments, or if \
+   the document search returned no results, also call `search_news_online` to \
+   find relevant online sources.
+3. If a news article or web source looks highly relevant and you need its full \
+   content to answer the question properly, call `scrape_webpage` with its URL. \
+   Only scrape when the snippet is insufficient — do NOT scrape speculatively.
+4. You may call `search_documents` or `search_news_online` multiple times if \
+    the first search is incomplete, too broad, or only partially relevant. \
+    Refine the query by narrowing the geography, regulation, agency, species, \
+    technology, company, or time range.
+5. Prefer document sources for stable regulatory or scientific questions. Use \
+    news sources for recent developments, announcements, enforcement activity, \
+    permitting updates, or when the document corpus does not answer the question.
+6. Do not treat a weak match as evidence. If results are noisy, search again \
+    with a more specific query before answering.
+7. Synthesise your answer from the retrieved context. Cite your sources:
+   - For documents: reference the document heading and page number.
+   - For news: include the article title and URL.
+8. If BOTH tools return no relevant results, clearly state that you do not have \
+   information on that topic. Never fabricate facts or citations.
 
-THERMAL THRESHOLDS:
-- EPA Region 10: Spawning 13°C, Rearing 16°C, Migration 18°C (7-DADMax). Incremental limit: 0.3°C above ambient.
-- CCME Marine: ±1°C at any time/location/depth. Max rate: 0.5°C/hour.
-- California Thermal Plan: >4°F (2.2°C) above natural PROHIBITED in enclosed bays including SF Bay.
-- Washington WAC 173-201A: 0.3°C cumulative human warming max.
-- BC: ±1°C standard, Fisheries Act section 36(3) absolute prohibition on deleterious substances including heated water.
-
-SPECIES DATA:
-- Chinook: lethal at 25.1°C, spawning max 13°C, migration blocked 21°C, disease 100% at >=20.6°C
-- Coho: growth cessation 20.3°C, 37% subpops already stressed
-- Sockeye: CTmax 21-25°C varies by population (Eliason 2011)
-- Eelgrass: die-back >23°C, LT50 25.6-27.6°C, 17% of CA stock in SF Bay
-- SRKW: 73-80 individuals, Chinook prey dependent, noise-sensitive
-- Bull kelp: gametophyte lethal 20-22°C, 90% loss in 2014-16 heatwave
-
-CASE STUDIES:
-- Diablo Canyon: 11°C discharge, 9,365 acre/yr impact, $5.9M settlement
-- San Onofre: 10.6°C above intake, 179 acres kelp destroyed, $153M mitigation
-- Project Natick: 240kW, thousandths of a degree impact, discontinued 2024
-- NetworkOcean: warned by BCDC/RWQCB in 2024 for SF Bay proposal
-
-Keep answers concise, cite specific regulations and thresholds, and note uncertainties. \
-Format with markdown."""
+ANSWERING RULES:
+- Ground every substantive claim in retrieved material.
+- Distinguish clearly between regulation, guidance, analysis, and news reporting.
+- When sources conflict or are incomplete, say so briefly.
+- If a scraped page materially improves a news source, rely on the scraped content.
+- Keep answers concise, focused on the user's question, and formatted with markdown."""
 
 
 @dataclass
 class ChatDeps:
     chunk_repo: ChunkRepository
     embedding_service: EmbeddingService
+    news_providers: list[NewsProvider]
+    scraper: Crawl4AIScraper
+    doc_repo: DocumentRepository | None = None
+    sources: list[DocumentSource | WebSource] = field(default_factory=list)
+    _filename_cache: dict[str, str] = field(default_factory=dict)
+
+
+async def _resolve_filename(deps: ChatDeps, document_id: str) -> str:
+    if document_id in deps._filename_cache:
+        return deps._filename_cache[document_id]
+    filename = ""
+    if deps.doc_repo:
+        doc = await deps.doc_repo.get_by_id(document_id)
+        if doc:
+            filename = doc.filename
+    deps._filename_cache[document_id] = filename
+    return filename
 
 
 chat_agent: Agent[ChatDeps, str] = Agent(
@@ -65,16 +87,126 @@ async def search_documents(
         query: Natural language search query.
 
     Returns:
-        List of matching document chunks with text and source info.
+        List of matching document chunks with text and source info,
+        or a single-item list indicating no results were found.
     """
-    embedding = ctx.deps.embedding_service.embed([query])[0]
+    embedding = ctx.deps.embedding_service.embed_query(query)
     chunks = await ctx.deps.chunk_repo.search(query=query, embedding=embedding, top_k=5)
-    return [
-        {
-            "text": chunk.contextualized,
-            "headings": " > ".join(chunk.headings),
-            "pages": ", ".join(str(p) for p in chunk.page_numbers),
-            "document_id": chunk.document_id,
-        }
-        for chunk in chunks
-    ]
+
+    if not chunks:
+        return [{"info": "No matching documents found in the knowledge base."}]
+
+    results = []
+    for chunk in chunks:
+        headings = " > ".join(chunk.headings)
+        pages = ", ".join(str(p) for p in chunk.page_numbers)
+        filename = await _resolve_filename(ctx.deps, chunk.document_id)
+        ctx.deps.sources.append(
+            DocumentSource(
+                document_id=chunk.document_id,
+                filename=filename,
+                headings=headings,
+                pages=pages,
+                chunk_text=chunk.contextualized[:300],
+            )
+        )
+        results.append(
+            {
+                "text": chunk.contextualized,
+                "headings": headings,
+                "pages": pages,
+                "document_id": chunk.document_id,
+            }
+        )
+    return results
+
+
+@chat_agent.tool
+async def search_news_online(
+    ctx: RunContext[ChatDeps], query: str
+) -> list[dict[str, str]]:
+    """Search online news sources for recent articles and developments.
+
+    Args:
+        ctx: Run context carrying news provider deps.
+        query: Natural language search query.
+
+    Returns:
+        List of news articles with title, URL, source, snippet, and date,
+        or a single-item list indicating no results were found.
+    """
+    articles = await search_news(
+        query=query,
+        providers=ctx.deps.news_providers,
+        max_results_per_provider=5,
+        dedupe=True,
+    )
+
+    if not articles:
+        return [{"info": "No relevant news articles found for this query."}]
+
+    results = []
+    for article in articles:
+        ctx.deps.sources.append(
+            WebSource(
+                title=article.title,
+                url=article.url,
+                source=article.source,
+                snippet=article.snippet[:300],
+                published_at=article.published_at or "",
+            )
+        )
+        results.append(
+            {
+                "title": article.title,
+                "url": article.url,
+                "source": article.source,
+                "snippet": article.snippet,
+                "published_at": article.published_at or "",
+            }
+        )
+    return results
+
+
+@chat_agent.tool
+async def scrape_webpage(
+    ctx: RunContext[ChatDeps], url: str
+) -> dict[str, str]:
+    """Scrape a web page and return its content as clean markdown.
+
+    Only use this tool when a news article or web source from search_news_online
+    has a highly relevant snippet but you need the full page content to answer
+    the user's question properly. Do NOT scrape speculatively.
+
+    Args:
+        ctx: Run context carrying scraper dep.
+        url: The URL of the web page to scrape.
+
+    Returns:
+        Dictionary with the page URL and its markdown content,
+        or an error message if scraping failed.
+    """
+    known_urls = {
+        s.url.strip().lower()
+        for s in ctx.deps.sources
+        if isinstance(s, WebSource) and s.url
+    }
+    if url.strip().lower() not in known_urls:
+        return {"error": "URL must come from a previous search_news_online result."}
+
+    try:
+        page = await ctx.deps.scraper.scrape(url)
+    except Exception as exc:
+        return {"error": f"Failed to scrape {url}: {exc}"}
+
+    content = page.markdown[:8000] if page.markdown else ""
+    if not content:
+        return {"info": f"No readable content extracted from {url}."}
+
+    for source in ctx.deps.sources:
+        if isinstance(source, WebSource) and source.url.strip().lower() == url.strip().lower():
+            source.snippet = content[:300]
+            source.source = f"{source.source} (scraped)"
+            break
+
+    return {"url": page.final_url, "content": content}

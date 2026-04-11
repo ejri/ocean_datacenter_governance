@@ -11,6 +11,7 @@ from src.infra.chunk_repo import ElasticChunkRepository
 from src.infra.docling import DoclingServiceClient
 from src.infra.document_repo import ElasticDocumentRepository
 from src.infra.embeddings import SentenceTransformerEmbeddings
+from src.infra.scraper import Crawl4AIScraper
 
 
 class Settings(BaseSettings):
@@ -22,11 +23,15 @@ class Settings(BaseSettings):
 
     elasticsearch_url: str = "http://localhost:9200"
     elasticsearch_index_prefix: str = "ocean"
-    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    embedding_model: str = "google/embeddinggemma-300m"
     docling_service_url: str = "http://localhost:8001"
 
-    otel_exporter_endpoint: str = ""
-    otel_service_name: str = "ocean-dc-backend"
+    # News providers
+    gnews_api_key: str = ""
+    newsapi_key: str = ""
+    news_provider_timeout: int = 20
+    news_duckduckgo_region: str = "us-en"
+    news_duckduckgo_safesearch: str = "moderate"
 
 
 @lru_cache
@@ -58,8 +63,45 @@ def _get_chunk_repo(
     return ElasticChunkRepository(client)
 
 
+def _get_news_providers(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> list:
+    from src.infra.news import (
+        DuckDuckGoNewsProvider,
+        GNewsProvider,
+        NewsAPIProvider,
+        RSSNewsProvider,
+    )
+
+    providers: list = [
+        DuckDuckGoNewsProvider(
+            region=settings.news_duckduckgo_region,
+            safesearch=settings.news_duckduckgo_safesearch,
+            timeout=settings.news_provider_timeout,
+        ),
+        GNewsProvider(
+            api_key=settings.gnews_api_key,
+            timeout=settings.news_provider_timeout,
+        ),
+        NewsAPIProvider(
+            api_key=settings.newsapi_key,
+            timeout=settings.news_provider_timeout,
+        ),
+        RSSNewsProvider(timeout=settings.news_provider_timeout),
+    ]
+    return providers
+
+
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 DocumentRepoDep = Annotated[ElasticDocumentRepository, Depends(_get_document_repo)]
 ChunkRepoDep = Annotated[ElasticChunkRepository, Depends(_get_chunk_repo)]
 EmbeddingServiceDep = Annotated[SentenceTransformerEmbeddings, Depends(_get_embedding_service)]
 DoclingClientDep = Annotated[DoclingServiceClient, Depends(_get_docling_client)]
+NewsProvidersDep = Annotated[list, Depends(_get_news_providers)]
+
+
+def _get_scraper(request: Request) -> Crawl4AIScraper:
+    return request.app.state.scraper
+
+
+ScraperDep = Annotated[Crawl4AIScraper, Depends(_get_scraper)]

@@ -21,6 +21,8 @@ services:
       context: ./docling-service
       dockerfile: Dockerfile
     container_name: ocean-docling
+    env_file:
+      - ./backend/.env
     ports:
       - "14376:8001"
     healthcheck:

@@ -36,7 +36,7 @@ CHUNKS_MAPPING = {
             "page_numbers": {"type": "integer"},
             "embedding": {
                 "type": "dense_vector",
-                "dims": 384,
+                "dims": 768,
                 "index": True,
                 "similarity": "cosine",
             },

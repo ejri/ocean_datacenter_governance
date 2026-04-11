@@ -4,3 +4,7 @@ frontend/.env
 backend/.env
 *.local
 .DS_Store
+*.pyc
+__pycache__/
+venv/
+.env

@@ -116,3 +116,18 @@ async def get_document(
     if not document:
         raise HTTPException(status_code=404, detail=f"Document {document_id} not found")
     return DocumentDetailResponse.model_validate(document.model_dump())
+
+
+@router.delete("/{document_id}")
+async def delete_document(
+    document_id: str,
+    doc_repo: DocumentRepoDep,
+    chunk_repo: ChunkRepoDep,
+) -> dict[str, str]:
+    document = await doc_repo.get_by_id(document_id)
+    if not document:
+        raise HTTPException(status_code=404, detail=f"Document {document_id} not found")
+
+    await chunk_repo.delete_by_document_id(document_id)
+    await doc_repo.delete(document_id)
+    return {"status": "deleted", "document_id": document_id}

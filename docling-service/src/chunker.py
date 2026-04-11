@@ -21,7 +21,7 @@ class ChunkerStrategy(str, Enum):
 
 @dataclass
 class HybridChunkerConfig:
-    tokenizer_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    tokenizer_model: str = "google/embeddinggemma-300m"
     max_tokens: int | None = None
     merge_peers: bool = True
 

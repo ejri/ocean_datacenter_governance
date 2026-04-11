@@ -54,3 +54,12 @@ class ElasticDocumentRepository:
             doc=doc_body,
         )
         log.info("document_status_updated", document_id=document_id, status=status.value)
+
+    async def delete(self, document_id: str) -> bool:
+        try:
+            await self._client.delete(index=DOCUMENTS_INDEX, id=document_id)
+            log.info("document_deleted", document_id=document_id)
+            return True
+        except Exception:
+            log.warning("document_delete_failed", document_id=document_id)
+            return False

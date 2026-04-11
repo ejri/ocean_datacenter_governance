@@ -8,6 +8,7 @@ import { GlowDot, Badge, RiskBadge, ThermalBar } from "./components/UIComponents
 import WestCoastMap from "./components/WestCoastMap";
 import PlumeCanvas from "./components/PlumeCanvas";
 import RAGAssistant from "./components/RAGAssistant";
+import DocumentManager from "./components/DocumentManager";
 import MigrationTimeline from "./components/MigrationTimeline";
 
 // ─── Tab definitions ───
@@ -17,6 +18,7 @@ const TABS = [
   { id: "plume", label: "Plume Simulator", icon: "🌡️" },
   { id: "regulation", label: "Regulatory Framework", icon: "⚖️" },
   { id: "migration", label: "Migration Forecasting", icon: "📊" },
+  { id: "documents", label: "Documents", icon: "📄" },
   { id: "rag", label: "AI Assistant", icon: "🤖" },
 ];
 
@@ -326,6 +328,13 @@ export default function App() {
                 <div style={{ marginTop: 12, fontSize: 10, color: THEME.textMuted, lineHeight: 1.5 }}>Architecture: TypeScript frontend → Rust API (Axum) → Python ML services (FastAPI) → TimescaleDB + pgvector.</div>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* ── TAB: DOCUMENTS ── */}
+        {activeTab === "documents" && (
+          <div className="fade-in">
+            <DocumentManager />
           </div>
         )}
 

@@ -60,8 +60,27 @@ class ChatRequest(BaseModel):
     messages: list[ChatMessage] = Field(..., min_length=1, max_length=12)
 
 
+class DocumentSource(BaseModel):
+    type: str = "document"
+    document_id: str
+    filename: str = ""
+    headings: str = ""
+    pages: str = ""
+    chunk_text: str = ""
+
+
+class WebSource(BaseModel):
+    type: str = "web"
+    title: str = ""
+    url: str = ""
+    source: str = ""
+    snippet: str = ""
+    published_at: str = ""
+
+
 class ChatResponse(BaseModel):
     text: str
+    sources: list[DocumentSource | WebSource] = Field(default_factory=list)
 
 
 class DocumentUploadResponse(BaseModel):
@@ -84,4 +103,34 @@ class DocumentDetailResponse(BaseModel):
 
 class DocumentListResponse(BaseModel):
     documents: list[DocumentDetailResponse]
+    total: int
+
+
+# ──────────────────────────────────────────────
+# News Models
+# ──────────────────────────────────────────────
+
+class NewsArticle(BaseModel):
+    title: str
+    url: str
+    snippet: str = ""
+    source: str = ""
+    provider: str = ""
+    published_at: str | None = None
+    query: str = ""
+    language: str | None = None
+    country: str | None = None
+
+
+class NewsSearchRequest(BaseModel):
+    query: str = Field(..., min_length=1, max_length=500)
+    max_results_per_provider: int = Field(default=10, ge=1, le=50)
+    dedupe: bool = True
+    language: str = "en"
+    country: str | None = None
+    timelimit: str | None = None
+
+
+class NewsSearchResponse(BaseModel):
+    results: list[NewsArticle]
     total: int

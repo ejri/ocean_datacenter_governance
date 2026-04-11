@@ -5,21 +5,17 @@ from contextlib import asynccontextmanager
 import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from opentelemetry import trace
-from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
-from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
-from opentelemetry.sdk.resources import Resource
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
 
 from src.infra.elasticsearch import close_es_client, create_es_client, ensure_indices
 from src.infra.docling import DoclingServiceClient
 from src.infra.embeddings import SentenceTransformerEmbeddings
+from src.infra.scraper import Crawl4AIScraper
 from src.web.dependencies import get_settings
 from src.web.middleware import add_request_id_middleware
 from src.web.routers.chat import router as chat_router
 from src.web.routers.documents import router as documents_router
 from src.web.routers.health import router as health_router
+from src.web.routers.news import router as news_router
 
 log = structlog.get_logger()
 
@@ -33,21 +29,6 @@ def _configure_structlog() -> None:
             structlog.processors.JSONRenderer(),
         ]
     )
-
-
-def _configure_otel(app: FastAPI, service_name: str, endpoint: str) -> None:
-    resource = Resource.create({"service.name": service_name})
-    provider = TracerProvider(resource=resource)
-
-    if endpoint:
-        provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
-        log.info("otel_otlp_exporter_configured", endpoint=endpoint)
-    else:
-        provider.add_span_processor(BatchSpanProcessor(ConsoleSpanExporter()))
-        log.info("otel_console_exporter_configured")
-
-    trace.set_tracer_provider(provider)
-    FastAPIInstrumentor.instrument_app(app)
 
 
 @asynccontextmanager
@@ -67,6 +48,9 @@ async def lifespan(app: FastAPI):
     app.state.docling_client = docling_client
     log.info("docling_client_configured", url=settings.docling_service_url)
 
+    app.state.scraper = Crawl4AIScraper()
+    log.info("scraper_ready")
+
     yield
 
     await close_es_client(es_client)
@@ -82,8 +66,6 @@ def create_app() -> FastAPI:
         version="0.3.0",
         lifespan=lifespan,
     )
-
-    _configure_otel(app, settings.otel_service_name, settings.otel_exporter_endpoint)
 
     app.middleware("http")(add_request_id_middleware)
     app.add_middleware(
@@ -101,6 +83,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(chat_router, prefix="/api")
     app.include_router(documents_router, prefix="/api")
+    app.include_router(news_router, prefix="/api")
 
     return app
 
