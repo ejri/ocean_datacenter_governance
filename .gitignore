@@ -3,3 +3,9 @@ dist/
 .env
 *.local
 .DS_Store
+
+backend/.venv/
+backend/**/__pycache__/
+backend/**/*.pyc
+docling-service/.venv/
+docling-service/**/__pycache__/

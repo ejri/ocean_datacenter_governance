@@ -1,0 +1,232 @@
+{
+  "meta": {
+    "name": "Oceanic DC Governance UI",
+    "version": "1.0.0",
+    "inspiration": "Linear.app / Notion — neutral surfaces, single cool accent, high clarity. No purple or heavy gradients.",
+    "contrast": "WCAG-oriented; prefers readable grays over pure black/white extremes."
+  },
+  "colors": {
+    "canvas": {
+      "base": "#fafafa",
+      "subtle": "#f4f4f5",
+      "muted": "#e4e4e7"
+    },
+    "surface": {
+      "default": "#ffffff",
+      "raised": "#ffffff",
+      "overlay": "rgba(24, 24, 27, 0.45)"
+    },
+    "border": {
+      "default": "#e4e4e7",
+      "strong": "#d4d4d8",
+      "focus": "#0d9488"
+    },
+    "text": {
+      "primary": "#18181b",
+      "secondary": "#52525b",
+      "tertiary": "#71717a",
+      "inverse": "#fafafa",
+      "link": "#0f766e",
+      "linkHover": "#0d9488"
+    },
+    "accent": {
+      "primary": "#0d9488",
+      "primaryHover": "#0f766e",
+      "primaryMuted": "rgba(13, 148, 136, 0.12)",
+      "onAccent": "#ffffff"
+    },
+    "semantic": {
+      "success": "#16a34a",
+      "successMuted": "rgba(22, 163, 74, 0.12)",
+      "warning": "#ca8a04",
+      "warningMuted": "rgba(202, 138, 4, 0.12)",
+      "danger": "#dc2626",
+      "dangerMuted": "rgba(220, 38, 38, 0.1)",
+      "info": "#0284c7",
+      "infoMuted": "rgba(2, 132, 199, 0.1)"
+    }
+  },
+  "typography": {
+    "fontSans": "\"Inter\", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+    "fontMono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    "fontDisplay": "\"Inter\", ui-sans-serif, system-ui, sans-serif",
+    "weights": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 700
+    },
+    "sizes": {
+      "xs": "0.6875rem",
+      "sm": "0.8125rem",
+      "base": "0.875rem",
+      "md": "1rem",
+      "lg": "1.125rem",
+      "xl": "1.25rem",
+      "2xl": "1.5rem",
+      "3xl": "1.875rem",
+      "hero": "2rem"
+    },
+    "lineHeights": {
+      "tight": 1.2,
+      "snug": 1.35,
+      "normal": 1.5,
+      "relaxed": 1.6
+    },
+    "letterSpacing": {
+      "tight": "-0.02em",
+      "normal": "0",
+      "wide": "0.04em",
+      "label": "0.06em"
+    }
+  },
+  "spacing": {
+    "unitPx": 4,
+    "scale": {
+      "0": "0",
+      "1": "0.25rem",
+      "2": "0.5rem",
+      "3": "0.75rem",
+      "4": "1rem",
+      "5": "1.25rem",
+      "6": "1.5rem",
+      "8": "2rem",
+      "10": "2.5rem",
+      "12": "3rem",
+      "16": "4rem"
+    },
+    "pagePaddingX": { "mobile": "1rem", "tablet": "1.5rem", "desktop": "2rem" },
+    "pagePaddingY": { "mobile": "1rem", "desktop": "1.5rem" },
+    "sectionGap": "1.5rem",
+    "cardPadding": "1rem",
+    "cardPaddingLg": "1.25rem",
+    "headerHeight": "3.5rem",
+    "footerMinHeight": "auto"
+  },
+  "radius": {
+    "none": "0",
+    "sm": "0.375rem",
+    "md": "0.5rem",
+    "lg": "0.625rem",
+    "xl": "0.75rem",
+    "2xl": "1rem",
+    "full": "9999px"
+  },
+  "shadow": {
+    "xs": "0 1px 2px rgba(24, 24, 27, 0.04)",
+    "sm": "0 1px 3px rgba(24, 24, 27, 0.06), 0 1px 2px rgba(24, 24, 27, 0.04)",
+    "md": "0 4px 6px -1px rgba(24, 24, 27, 0.07), 0 2px 4px -2px rgba(24, 24, 27, 0.05)",
+    "lg": "0 10px 15px -3px rgba(24, 24, 27, 0.08), 0 4px 6px -4px rgba(24, 24, 27, 0.05)",
+    "focusRing": "0 0 0 3px rgba(13, 148, 136, 0.35)"
+  },
+  "motion": {
+    "durationFast": "120ms",
+    "durationBase": "200ms",
+    "durationSlow": "280ms",
+    "easingDefault": "cubic-bezier(0.4, 0, 0.2, 1)",
+    "easingOut": "cubic-bezier(0, 0, 0.2, 1)"
+  },
+  "layout": {
+    "maxContentWidth": "72rem",
+    "narrowWidth": "42rem",
+    "sidebarWidth": "17.5rem",
+    "breakpoints": {
+      "sm": "640px",
+      "md": "768px",
+      "lg": "1024px",
+      "xl": "1280px"
+    },
+    "grid": {
+      "columns12": "repeat(12, minmax(0, 1fr))",
+      "gap": "1rem"
+    },
+    "principles": [
+      "Mobile-first: stack vertically below md; sidebars become horizontal scroll or sheets.",
+      "Single primary accent (teal) for actions and focus; semantic colors only for status.",
+      "8px grid: all spacing multiples of 0.25rem.",
+      "Cards on canvas; borders over heavy shadows; shadow-md only on hover or modals.",
+      "Touch targets min 44px height on primary actions.",
+      "Prefer flex for nav rows; CSS grid for dashboards (1 col mobile, 12-col from lg)."
+    ]
+  },
+  "components": {
+    "button": {
+      "primary": {
+        "bg": "{colors.accent.primary}",
+        "bgHover": "{colors.accent.primaryHover}",
+        "text": "{colors.accent.onAccent}",
+        "radius": "{radius.md}",
+        "paddingX": "1rem",
+        "paddingY": "0.5rem",
+        "fontWeight": "{typography.weights.semibold}",
+        "fontSize": "{typography.sizes.sm}"
+      },
+      "secondary": {
+        "bg": "{colors.surface.default}",
+        "bgHover": "{colors.canvas.subtle}",
+        "text": "{colors.text.primary}",
+        "border": "{colors.border.default}",
+        "radius": "{radius.md}"
+      },
+      "ghost": {
+        "bg": "transparent",
+        "bgHover": "{colors.canvas.subtle}",
+        "text": "{colors.text.secondary}"
+      }
+    },
+    "card": {
+      "bg": "{colors.surface.default}",
+      "border": "1px solid {colors.border.default}",
+      "radius": "{radius.xl}",
+      "shadow": "{shadow.sm}",
+      "shadowHover": "{shadow.md}",
+      "padding": "{spacing.cardPadding}"
+    },
+    "tabs": {
+      "trackBg": "{colors.canvas.subtle}",
+      "indicator": "{colors.accent.primary}",
+      "inactiveColor": "{colors.text.tertiary}",
+      "activeColor": "{colors.text.primary}",
+      "height": "2.5rem",
+      "radius": "{radius.md}"
+    },
+    "modal": {
+      "backdrop": "{colors.surface.overlay}",
+      "radius": "{radius.2xl}",
+      "shadow": "{shadow.lg}",
+      "padding": "{spacing.cardPaddingLg}",
+      "maxWidth": "28rem"
+    },
+    "input": {
+      "border": "{colors.border.default}",
+      "radius": "{radius.md}",
+      "paddingX": "0.75rem",
+      "paddingY": "0.5rem",
+      "fontSize": "{typography.sizes.sm}",
+      "focusBorder": "{colors.border.focus}"
+    },
+    "badge": {
+      "radius": "{radius.full}",
+      "paddingX": "0.625rem",
+      "paddingY": "0.125rem",
+      "fontSize": "{typography.sizes.xs}",
+      "fontWeight": "{typography.weights.semibold}",
+      "letterSpacing": "{typography.letterSpacing.label}",
+      "textTransform": "uppercase"
+    },
+    "tooltip": {
+      "bg": "{colors.text.primary}",
+      "text": "{colors.text.inverse}",
+      "radius": "{radius.sm}",
+      "fontSize": "{typography.sizes.xs}",
+      "padding": "0.375rem 0.5rem"
+    }
+  },
+  "accessibility": {
+    "focusVisible": "Use 2px ring + shadow.focusRing on interactive elements.",
+    "minContrastBody": "4.5:1",
+    "minContrastLarge": "3:1",
+    "ariaLiveRegions": "Announce toast and modal open/close.",
+    "keyboard": "Tab order: header nav → main → footer; Escape closes modals."
+  }
+}

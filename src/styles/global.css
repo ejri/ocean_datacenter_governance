@@ -1,42 +1,93 @@
-*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
-html, body, #root { height: 100%; width: 100%; }
-body {
-  font-family: "JetBrains Mono", "SF Mono", "Fira Code", monospace;
-  background: #0a0e17; color: #e2e8f0;
-  -webkit-font-smoothing: antialiased;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply antialiased;
+  }
+  body {
+    @apply bg-canvas text-fg font-sans text-base;
+  }
+  #root {
+    @apply min-h-full;
+  }
+  * {
+    @apply border-border;
+  }
 }
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #0d1220; }
-::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #475569; }
 
-@keyframes pulse { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes slideIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: translateX(0); } }
-
-.fade-in { animation: fadeIn 0.4s ease-out; }
-.slide-in { animation: slideIn 0.3s ease-out; }
-.card {
-  background: #111827; border: 1px solid #1e293b;
-  border-radius: 10px; transition: border-color 0.2s ease;
+@layer components {
+  .card {
+    @apply rounded-ds-xl border border-border bg-surface shadow-card transition-shadow duration-base;
+  }
+  .card:hover {
+    @apply shadow-card-hover;
+  }
 }
-.card:hover { border-color: rgba(30,41,59,0.5); }
 
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes ds-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes ds-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer utilities {
+  .animate-ds-fade-in {
+    animation: ds-fade-in 0.35s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .animate-ds-pulse {
+    animation: ds-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+/* Range inputs (data tools) — accent from design system */
 input[type="range"] {
-  -webkit-appearance: none; width: 100%; height: 4px;
-  background: #1e293b; border-radius: 2px; outline: none; cursor: pointer;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 4px;
+  @apply rounded-full bg-canvas-muted cursor-pointer;
 }
 input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 14px; height: 14px;
-  background: #0ea5e9; border-radius: 50%; cursor: pointer;
-  box-shadow: 0 0 6px #0ea5e9;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  @apply rounded-full bg-accent shadow-sm cursor-pointer transition-transform duration-fast;
+}
+input[type="range"]::-webkit-slider-thumb:hover {
+  @apply scale-110;
 }
 input[type="range"]::-moz-range-thumb {
-  width: 14px; height: 14px; background: #0ea5e9;
-  border-radius: 50%; cursor: pointer; border: none;
+  width: 14px;
+  height: 14px;
+  @apply rounded-full bg-accent border-0 cursor-pointer;
 }
-input:focus, button:focus-visible { outline: 2px solid #0ea5e9; outline-offset: 2px; }
 
-@media (max-width: 768px) {
-  .grid-sidebar { grid-template-columns: 1fr !important; }
+/* react-joyride */
+.__floater__arrow polygon {
+  fill: #fff !important;
 }
