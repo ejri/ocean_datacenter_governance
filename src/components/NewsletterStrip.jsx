@@ -1,7 +1,15 @@
 import React, { useState } from "react";
 import { toast } from "sonner";
 
-const action = () => (import.meta.env?.VITE_NEWSLETTER_ACTION || import.meta.env?.VITE_FORMSPREE_NEWSLETTER || "").trim();
+/** Mailchimp / generic POST URL (list subscribe endpoint or Formspree). */
+const newsletterAction = () =>
+  (
+    import.meta.env?.VITE_MAILCHIMP_POST_URL ||
+    import.meta.env?.VITE_MAILCHIMP_URL ||
+    import.meta.env?.VITE_NEWSLETTER_ACTION ||
+    import.meta.env?.VITE_FORMSPREE_NEWSLETTER ||
+    ""
+  ).trim();
 
 export default function NewsletterStrip({ compact = false }) {
   const [email, setEmail] = useState("");
@@ -10,10 +18,11 @@ export default function NewsletterStrip({ compact = false }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    const url = action();
+    const url = newsletterAction();
     if (!url) {
       toast.message("Newsletter not configured", {
-        description: "Set VITE_NEWSLETTER_ACTION (or VITE_FORMSPREE_NEWSLETTER) to your provider endpoint. Double opt-in is enforced by Mailchimp/ConvertKit when you connect them.",
+        description:
+          "Set VITE_MAILCHIMP_POST_URL (Mailchimp form action) or VITE_NEWSLETTER_ACTION. Double opt-in is enforced by Mailchimp when connected.",
       });
       return;
     }

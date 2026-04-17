@@ -2,7 +2,6 @@ import React from "react";
 import THEME from "./theme";
 import SPECIES_DATA from "./data/species";
 import CANDIDATE_SITES, { DATA_SOURCES, PLUME_DEFAULTS } from "./data/sites";
-import REGULATIONS from "./data/regulations";
 import { HABITAT_LOSS_PROJECTIONS, ML_ARCHITECTURE_LAYERS } from "./data/migration";
 import { GlowDot, Badge, RiskBadge, ThermalBar } from "./components/UIComponents";
 import WestCoastMap from "./components/WestCoastMap";
@@ -271,50 +270,6 @@ export default function DataWorkspace({
           </div>
           <DataSourcesSection />
         </div>
-      </div>
-    );
-  }
-
-  if (sub === "regulation") {
-    return (
-      <div className="animate-ds-fade-in flex flex-col gap-4">
-        <div className="grid gap-3 sm:grid-cols-3">
-          {[
-            { label: "0.3°C", desc: "EPA/WA/OR incremental limit", color: THEME.success, icon: "🇺🇸" },
-            { label: "±1°C", desc: "CCME marine guideline", color: THEME.accent, icon: "🇨🇦" },
-            { label: "$6M", desc: "Canada Fisheries Act first offense", color: THEME.danger, icon: "⚖️" },
-          ].map((s, i) => (
-            <div key={i} className="card p-4 text-center">
-              <div className="text-2xl" aria-hidden>
-                {s.icon}
-              </div>
-              <div className="font-mono text-2xl font-bold" style={{ color: s.color }}>
-                {s.label}
-              </div>
-              <p className="text-xs text-fg-secondary">{s.desc}</p>
-            </div>
-          ))}
-        </div>
-        {REGULATIONS.map((reg) => (
-          <div key={reg.id} className="card p-4">
-            <div className="mb-2 flex flex-wrap justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-bold text-fg">{reg.law}</h3>
-                <p className="text-xs text-fg-secondary">
-                  {reg.jurisdiction} · {reg.citation}
-                </p>
-              </div>
-              <Badge color={reg.enforceability.includes("Legally binding") ? THEME.success : THEME.warning}>
-                {reg.enforceability.includes("Legally binding") ? "Binding" : "Advisory"}
-              </Badge>
-            </div>
-            <p className="mb-2 rounded-ds border-l-2 border-accent bg-canvas-subtle p-3 text-sm leading-relaxed text-fg-secondary">{reg.keyProvision}</p>
-            <p className="text-xs text-warning">
-              <strong>Gap:</strong> {reg.gap}
-            </p>
-          </div>
-        ))}
-        <DataSourcesSection />
       </div>
     );
   }

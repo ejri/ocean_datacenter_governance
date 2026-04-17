@@ -228,5 +228,31 @@
     "minContrastLarge": "3:1",
     "ariaLiveRegions": "Announce toast and modal open/close.",
     "keyboard": "Tab order: header nav → main → footer; Escape closes modals."
+  },
+  "dashboard": {
+    "description": "Linear/Notion-style analytics shell: neutral canvas, compact header, horizontal primary nav, dense tables on desktop with horizontal scroll on mobile.",
+    "table": {
+      "headerBg": "{colors.canvas.subtle}",
+      "rowHover": "{colors.canvas.subtle}",
+      "border": "{colors.border.default}",
+      "cellPaddingX": "0.75rem",
+      "cellPaddingY": "0.5rem",
+      "fontSize": "{typography.sizes.xs}"
+    },
+    "statCard": {
+      "layout": "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+      "metricSize": "{typography.sizes.2xl}",
+      "labelSize": "{typography.sizes.xs}"
+    },
+    "iframe": {
+      "minHeight": "min(70vh, 520px)",
+      "radius": "{radius.xl}",
+      "border": "1px solid {colors.border.default}"
+    },
+    "responsive": {
+      "navScroll": "overflow-x-auto with snap on mobile",
+      "tableBreakpoint": "{layout.breakpoints.md}",
+      "stackSectionsBelow": "{layout.breakpoints.md}"
+    }
   }
 }

@@ -4,7 +4,7 @@ const ds = require("./design/design-system.json");
 const c = ds.colors;
 
 module.exports = {
-  content: ["./index.html", "./src/**/*.{js,jsx}"],
+  content: ["./index.html", "./src/**/*.{js,jsx}", "./pages/**/*.{js,jsx}"],
   theme: {
     extend: {
       colors: {

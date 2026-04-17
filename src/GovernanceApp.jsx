@@ -12,6 +12,7 @@ import WhatsNewModal from "./components/WhatsNewModal";
 import NotificationBell from "./components/NotificationBell";
 import OnboardingTour, { shouldAutoStartTour } from "./components/OnboardingTour";
 import NewsletterStrip from "./components/NewsletterStrip";
+import RegulationsPage from "./components/RegulationsPage";
 import { PRIMARY_TABS, DATA_SUBTABS } from "./copy/tabCopy";
 import { CHANGELOG } from "./copy/changelog";
 
@@ -40,6 +41,8 @@ export default function GovernanceApp() {
     setPrimary("data");
   };
 
+  const goRegulations = () => setPrimary("regulations");
+
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-fg">
       <OnboardingTour run={tourRun} onDone={() => setTourRun(false)} />
@@ -57,7 +60,7 @@ export default function GovernanceApp() {
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Badge color="#16a34a">LIVE DATA</Badge>
-            <Badge color="#0d9488">v0.4</Badge>
+            <Badge color="#0d9488">v0.5</Badge>
             <NotificationBell />
             <button
               type="button"
@@ -135,8 +138,23 @@ export default function GovernanceApp() {
             <TabIntro icon={activePrimary.icon} title={activePrimary.title} description={activePrimary.description} />
             <div className="mb-8 rounded-ds-xl border border-border bg-gradient-to-br from-canvas-subtle to-surface p-6 shadow-card md:p-8">
               <p className="mb-4 max-w-2xl text-sm text-fg-secondary">
-                Jump into environmental screening tools. Each card opens the same logic as before—now grouped under <strong className="font-medium text-fg">Data</strong>.
+                Jump into live environmental APIs and the regulations matrix. Data tools are under <strong className="font-medium text-fg">Data</strong>; binding thresholds and citations are under{" "}
+                <strong className="font-medium text-fg">Regulations</strong>.
               </p>
+              <div className="mb-4 grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={goRegulations}
+                  title={PRIMARY_TABS.find((t) => t.id === "regulations")?.description}
+                  className="flex flex-col items-start rounded-ds-xl border border-accent/30 bg-accent-muted/40 p-4 text-left shadow-card transition-shadow duration-fast hover:shadow-card-hover focus:outline-none focus-visible:shadow-focus"
+                >
+                  <span className="mb-2 text-xl" aria-hidden>
+                    ⚖
+                  </span>
+                  <span className="font-semibold text-fg">Regulations hub</span>
+                  <span className="mt-1 text-xs text-fg-secondary">Search the full matrix, datacenter water context, live SST, and embedded governance site.</span>
+                </button>
+              </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {DATA_SUBTABS.map((s) => (
                   <button
@@ -161,6 +179,13 @@ export default function GovernanceApp() {
               </h2>
               <NewsletterStrip />
             </section>
+          </div>
+        )}
+
+        {primary === "regulations" && (
+          <div className="animate-ds-fade-in">
+            <TabIntro icon={activePrimary.icon} title={activePrimary.title} description={activePrimary.description} />
+            <RegulationsPage lat={selectedSite.lat} lng={selectedSite.lng} siteName={selectedSite.name} />
           </div>
         )}
 
@@ -211,7 +236,7 @@ export default function GovernanceApp() {
               </ul>
             </div>
             <p className="mb-4 text-sm text-fg-secondary">
-              Regulation-related digests will align with the same sources listed under Sources once you connect Mailchimp or ConvertKit via environment variables.
+              Regulation-related digests align with APIs listed under Sources once you set <code className="font-mono text-xs">VITE_MAILCHIMP_POST_URL</code> (Mailchimp form action).
             </p>
             <NewsletterStrip compact />
           </div>

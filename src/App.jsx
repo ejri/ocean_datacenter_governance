@@ -1,7 +1,7 @@
 import React from "react";
 import { Routes, Route } from "react-router-dom";
 import GovernanceApp from "./GovernanceApp";
-import DesignSystem from "./pages/DesignSystem";
+import DesignSystem from "../pages/DesignSystem.jsx";
 
 export default function App() {
   return (

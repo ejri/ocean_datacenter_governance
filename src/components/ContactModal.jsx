@@ -1,7 +1,13 @@
 import React, { useState } from "react";
 import { toast } from "sonner";
 
-const endpoint = () => (import.meta.env?.VITE_FORMSPREE_CONTACT || "").trim();
+const formspree = () => (import.meta.env?.VITE_FORMSPREE_CONTACT || "").trim();
+
+const emailJs = () => ({
+  serviceId: (import.meta.env?.VITE_EMAILJS_SERVICE_ID || "").trim(),
+  templateId: (import.meta.env?.VITE_EMAILJS_TEMPLATE_ID || "").trim(),
+  publicKey: (import.meta.env?.VITE_EMAILJS_PUBLIC_KEY || "").trim(),
+});
 
 export default function ContactModal({ open, onClose }) {
   const [name, setName] = useState("");
@@ -13,9 +19,41 @@ export default function ContactModal({ open, onClose }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    const url = endpoint();
+    const ej = emailJs();
+    if (ej.serviceId && ej.templateId && ej.publicKey) {
+      setSending(true);
+      try {
+        const r = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            service_id: ej.serviceId,
+            template_id: ej.templateId,
+            user_id: ej.publicKey,
+            template_params: {
+              from_name: name,
+              reply_to: email,
+              message,
+              title: `Oceanic DC Governance — ${name || "contact"}`,
+            },
+          }),
+        });
+        if (!r.ok) throw new Error(await r.text());
+        toast.success("Message sent via EmailJS.");
+        setName("");
+        setEmail("");
+        setMessage("");
+        onClose();
+      } catch {
+        toast.error("EmailJS send failed. Check template param names and keys.");
+      }
+      setSending(false);
+      return;
+    }
+
+    const url = formspree();
     if (!url) {
-      toast.error("Set VITE_FORMSPREE_CONTACT to your Formspree form URL.");
+      toast.error("Configure EmailJS (VITE_EMAILJS_*) or Formspree (VITE_FORMSPREE_CONTACT).");
       return;
     }
     setSending(true);
@@ -49,6 +87,9 @@ export default function ContactModal({ open, onClose }) {
             ✕
           </button>
         </div>
+        <p className="mb-3 text-xs text-fg-secondary">
+          Uses <strong className="text-fg">EmailJS</strong> when <code className="font-mono">VITE_EMAILJS_*</code> are set; otherwise Formspree if configured.
+        </p>
         <form onSubmit={submit} className="flex flex-col gap-3">
           <label className="text-xs font-medium text-fg-secondary">
             Name

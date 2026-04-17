@@ -71,14 +71,8 @@ const CANDIDATE_SITES = [
   },
 ];
 
-export const DATA_SOURCES = [
-  { name: "NOAA CoastWatch ERDDAP", dataset: "MUR SST (1 km, daily)", status: "LIVE", url: "https://coastwatch.pfeg.noaa.gov/erddap/index.html" },
-  { name: "NANOOS ERDDAP", dataset: "Buoys + LiveOcean regional oceanography", status: "LIVE", url: "https://erddap.nanoos.org/erddap/index.html" },
-  { name: "NOAA CO-OPS / WCOFS", dataset: "West Coast forecast fields", status: "LIVE", url: "https://opendap.co-ops.nos.noaa.gov/" },
-  { name: "Columbia River DART", dataset: "Fish passage and temperature", status: "LIVE", url: "https://www.cbr.washington.edu/dart/" },
-  { name: "DFO SCIP", dataset: "Salmon climate indicators", status: "CONNECTED", url: "https://services.pacificclimate.org/scip/" },
-  { name: "OBIS", dataset: "Marine species observations", status: "CONNECTED", url: "https://obis.org/" },
-];
+/** @deprecated import DATA_FEED_ENDPOINTS from "../config/dataSources" — kept for map panel copy */
+export { DATA_FEED_ENDPOINTS as DATA_SOURCES } from "../config/dataSources";
 
 export const PLUME_DEFAULTS = { powerMW: 1, dischargeTemp: 5, currentSpeed: 0.15, ambientTemp: 12, depth: 30 };
 
