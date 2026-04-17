@@ -105,8 +105,11 @@ export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 8 }) {
               <div className="mb-1 font-semibold text-fg">OBIS (biodiversity)</div>
               {obis.error ? <span className="text-danger">{obis.error}</span> : (
                 <div className="text-fg-secondary">
-                  Occurrence records near point: <strong className="text-fg">{obis.total ?? "—"}</strong>
-                  {obis.geometry && <span className="block text-[10px] text-fg-tertiary">Geometry: {obis.geometry}</span>}
+                  <div>
+                    <span>Occurrence records (API total): </span>
+                    <strong className="text-fg">{obis.total ?? "—"}</strong>
+                  </div>
+                  {obis.geometry ? <div className="mt-1 text-[10px] text-fg-tertiary">Geometry: {obis.geometry}</div> : null}
                 </div>
               )}
               <SourceLink href="https://api.obis.org/v3/occurrence" label="OBIS API v3 occurrence" />
@@ -125,7 +128,11 @@ export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 8 }) {
           )}
           <div className="rounded-ds border border-border bg-canvas-subtle p-3">
             <div className="mb-1 font-semibold text-fg">Canada Open Data (DFO)</div>
-            {canada?.error ? <span className="text-danger">{canada.error}</span> : (
+            {canada?.browser_only && canada?.note ? (
+              <p className="text-xs leading-relaxed text-fg-secondary">{canada.note}</p>
+            ) : canada?.error ? (
+              <span className="text-danger">{canada.error}</span>
+            ) : (
               <ul className="m-0 list-disc space-y-1 pl-4 text-fg-secondary">
                 {(canada?.packages || []).slice(0, 5).map((p) => (
                   <li key={p.name}>
@@ -136,14 +143,25 @@ export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 8 }) {
                 ))}
               </ul>
             )}
-            {canada?.source && <SourceLink href={canada.source} label="open.canada.ca CKAN search" />}
+            {canada?.source && <SourceLink href={canada.source} label="Open Government (DFO) search" />}
           </div>
           <div className="rounded-ds border border-border bg-canvas-subtle p-3">
             <div className="mb-1 font-semibold text-fg">USGS NLDI (hydrography links)</div>
-            {nldi?.error ? <span className="text-danger">{nldi.error}</span> : (
+            {nldi?.browser_only && nldi?.note ? (
+              <div className="text-xs leading-relaxed text-fg-secondary">
+                <p className="mb-2">{nldi.note}</p>
+                {nldi.try_url && (
+                  <a href={nldi.try_url} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
+                    Open NLDI query in new tab
+                  </a>
+                )}
+              </div>
+            ) : nldi?.error ? (
+              <span className="text-danger">{nldi.error}</span>
+            ) : (
               <div className="text-fg-secondary">Features near point: {nldi?.feature_count ?? 0}</div>
             )}
-            <SourceLink href={nldi?.source} label="USGS NLDI" />
+            {nldi?.source && <SourceLink href={nldi.source} label="USGS National Hydrography" />}
           </div>
           <div className="rounded-ds border border-border bg-canvas-subtle p-3">
             <div className="mb-1 font-semibold text-fg">US EPA portals</div>

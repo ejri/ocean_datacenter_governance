@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { THEME } from "../theme";
 import { Badge } from "./UIComponents";
+import { shouldUseRelativeBackendProxy } from "../lib/backendAvailability";
 
 const STATUS_COLORS = {
   pending: THEME.warning,
@@ -23,30 +24,50 @@ export default function DocumentManager() {
   const [urlInput, setUrlInput] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState("");
+  const [backendOff, setBackendOff] = useState(false);
   const fileInputRef = useRef(null);
 
   const fetchDocuments = useCallback(async () => {
+    if (!shouldUseRelativeBackendProxy()) {
+      setBackendOff(true);
+      setDocuments([]);
+      setError("");
+      setLoading(false);
+      return;
+    }
+    setBackendOff(false);
     setLoading(true);
     try {
-      const resp = await fetch(`${apiBaseUrl}/api/documents/?limit=50`);
-      if (!resp.ok) throw new Error("Failed to fetch documents");
+      const url = apiBaseUrl ? `${apiBaseUrl.replace(/\/$/, "")}/api/documents/?limit=50` : "/api/documents/?limit=50";
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       setDocuments(data.documents || []);
-    } catch (err) {
-      setError("Failed to load documents");
+      setError("");
+    } catch {
+      setError("Could not reach the document API. Start FastAPI on port 8000 or set VITE_API_BASE_URL.");
+      setDocuments([]);
     }
     setLoading(false);
   }, [apiBaseUrl]);
 
-  useEffect(() => { fetchDocuments(); }, [fetchDocuments]);
+  useEffect(() => {
+    fetchDocuments();
+  }, [fetchDocuments]);
 
   const uploadFile = async (file) => {
+    if (!shouldUseRelativeBackendProxy()) {
+      setError("Document API is disabled in this dev profile. Set VITE_TRY_BACKEND_PROXY=1 or VITE_API_BASE_URL.");
+      return;
+    }
     setUploading(true);
     setError("");
     const formData = new FormData();
     formData.append("file", file);
     try {
-      const resp = await fetch(`${apiBaseUrl}/api/documents/upload`, {
+      const root = (apiBaseUrl || "").replace(/\/$/, "");
+      const uploadUrl = root ? `${root}/api/documents/upload` : "/api/documents/upload";
+      const resp = await fetch(uploadUrl, {
         method: "POST",
         body: formData,
       });
@@ -63,10 +84,16 @@ export default function DocumentManager() {
 
   const ingestUrl = async () => {
     if (!urlInput.trim()) return;
+    if (!shouldUseRelativeBackendProxy()) {
+      setError("Document API is disabled in this dev profile. Set VITE_TRY_BACKEND_PROXY=1 or VITE_API_BASE_URL.");
+      return;
+    }
     setUploading(true);
     setError("");
     try {
-      const resp = await fetch(`${apiBaseUrl}/api/documents/ingest-url`, {
+      const root = (apiBaseUrl || "").replace(/\/$/, "");
+      const ingestU = root ? `${root}/api/documents/ingest-url` : "/api/documents/ingest-url";
+      const resp = await fetch(ingestU, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: urlInput.trim() }),
@@ -85,9 +112,12 @@ export default function DocumentManager() {
 
   const deleteDocument = async (id, filename) => {
     if (!window.confirm(`Delete "${filename}"? This will remove the document and all its chunks.`)) return;
+    if (!shouldUseRelativeBackendProxy()) return;
     setError("");
     try {
-      const resp = await fetch(`${apiBaseUrl}/api/documents/${id}`, { method: "DELETE" });
+      const root = (apiBaseUrl || "").replace(/\/$/, "");
+      const delU = root ? `${root}/api/documents/${id}` : `/api/documents/${id}`;
+      const resp = await fetch(delU, { method: "DELETE" });
       if (!resp.ok) throw new Error("Delete failed");
       await fetchDocuments();
     } catch (err) {
@@ -110,6 +140,15 @@ export default function DocumentManager() {
 
   return (
     <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 960, margin: "0 auto" }}>
+      {backendOff && (
+        <div
+          className="rounded-ds-xl border border-border bg-canvas-subtle px-4 py-3 text-sm text-fg-secondary"
+          role="status"
+        >
+          Document API requests are off in local dev (avoids proxy 500s). Set <code className="font-mono text-xs">VITE_API_BASE_URL=http://127.0.0.1:8000</code> or{" "}
+          <code className="font-mono text-xs">VITE_TRY_BACKEND_PROXY=1</code> in <code className="font-mono text-xs">.env</code>, then restart Vite.
+        </div>
+      )}
       {/* ─── Upload Section ─── */}
       <div className="card" style={{ padding: 20 }}>
         <div style={{ fontSize: 11, fontWeight: 700, color: THEME.accent, marginBottom: 16, letterSpacing: "0.08em" }}>

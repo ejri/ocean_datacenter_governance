@@ -11,7 +11,6 @@ import FeedbackModal from "./components/FeedbackModal";
 import WhatsNewModal from "./components/WhatsNewModal";
 import NotificationBell from "./components/NotificationBell";
 import OnboardingTour, { shouldAutoStartTour } from "./components/OnboardingTour";
-import NewsletterStrip from "./components/NewsletterStrip";
 import RegulationsPage from "./components/RegulationsPage";
 import { PRIMARY_TABS, DATA_SUBTABS } from "./copy/tabCopy";
 import { CHANGELOG } from "./copy/changelog";
@@ -173,12 +172,12 @@ export default function GovernanceApp() {
                 ))}
               </div>
             </div>
-            <section aria-labelledby="overview-nl-heading" className="mb-8">
-              <h2 id="overview-nl-heading" className="sr-only">
-                Newsletter
-              </h2>
-              <NewsletterStrip />
-            </section>
+            <p className="mb-8 text-center text-sm text-fg-secondary">
+              <a href="#site-newsletter" className="font-medium text-accent hover:underline">
+                Subscribe for updates
+              </a>{" "}
+              (footer)
+            </p>
           </div>
         )}
 
@@ -235,10 +234,13 @@ export default function GovernanceApp() {
                 ))}
               </ul>
             </div>
-            <p className="mb-4 text-sm text-fg-secondary">
-              Regulation-related digests align with APIs listed under Sources once you set <code className="font-mono text-xs">VITE_MAILCHIMP_POST_URL</code> (Mailchimp form action).
+            <p className="text-sm text-fg-secondary">
+              Regulation-related digests use the same signup in the{" "}
+              <a href="#site-newsletter" className="font-medium text-accent hover:underline">
+                footer
+              </a>
+              . Set <code className="font-mono text-xs">VITE_MAILCHIMP_POST_URL</code> for Mailchimp.
             </p>
-            <NewsletterStrip compact />
           </div>
         )}
 
@@ -271,10 +273,15 @@ export default function GovernanceApp() {
               </div>
               <div className="card p-6">
                 <h2 className="mb-2 text-sm font-bold text-fg">Newsletter</h2>
-                <p className="text-sm text-fg-secondary">Subscribe for product and regulation digests (double opt-in when your provider is connected).</p>
-                <div className="mt-4">
-                  <NewsletterStrip compact />
-                </div>
+                <p className="text-sm text-fg-secondary">
+                  One signup form lives in the site footer so it is not repeated on every tab. Use the link below—double opt-in applies when Mailchimp (or your provider) is connected.
+                </p>
+                <a
+                  href="#site-newsletter"
+                  className="mt-4 inline-flex rounded-ds bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover focus:outline-none focus-visible:shadow-focus"
+                >
+                  Go to subscribe
+                </a>
               </div>
             </div>
           </div>

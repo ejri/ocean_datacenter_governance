@@ -1,7 +1,6 @@
 import {
   OPEN_METEO_MARINE_API,
   OPEN_METEO_FORECAST_API,
-  CANADA_CKAN_API_BASE,
   CANADA_OPEN_SEARCH_PORTAL,
   USGS_NLDI_API,
   EPA_DATA_PORTAL,
@@ -10,6 +9,7 @@ import {
   OBIS_API_BASE,
   VERIFICATION_REFERENCE_LINKS,
 } from "../config/dataSources";
+import { shouldUseRelativeBackendProxy } from "../lib/backendAvailability";
 
 const apiBase = () => (typeof import.meta !== "undefined" ? import.meta.env?.VITE_API_BASE_URL : "") || "";
 
@@ -42,6 +42,7 @@ async function openMeteoForecast(lat, lng) {
     u.searchParams.set("latitude", String(lat));
     u.searchParams.set("longitude", String(lng));
     u.searchParams.set("current", "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m");
+    u.searchParams.set("wind_speed_unit", "ms");
     const data = await getJson(u.toString());
     return { source: OPEN_METEO_FORECAST_API, current: data.current, timezone: data.timezone };
   } catch (e) {
@@ -49,23 +50,28 @@ async function openMeteoForecast(lat, lng) {
   }
 }
 
-async function canadaDfo() {
-  try {
-    const u = new URL(`${CANADA_CKAN_API_BASE}/package_search`);
-    u.searchParams.set("fq", "organization:dfo-mpo");
-    u.searchParams.set("rows", "8");
-    const data = await getJson(u.toString());
-    const res = data.result || {};
-    const rows = res.results || [];
-    const slim = rows.map((r) => ({
-      title: (typeof r.title === "object" ? r.title?.en || r.title?.fr : r.title) || "Untitled",
-      name: r.name,
-      url: r.name ? `https://open.canada.ca/data/en/dataset/${r.name}` : "",
-    }));
-    return { source: CANADA_OPEN_SEARCH_PORTAL, count: res.count, packages: slim };
-  } catch (e) {
-    return err(e.message || "ckan failed");
-  }
+/** CKAN has no usable browser CORS — never fetch from the browser. */
+function canadaBrowserPlaceholder() {
+  return {
+    source: CANADA_OPEN_SEARCH_PORTAL,
+    browser_only: true,
+    note: "DFO CKAN `package_search` is loaded via the FastAPI `/api/geodata` proxy only (no browser CORS). Start the backend or open the portal link.",
+    packages: [],
+  };
+}
+
+/** USGS NLDI blocks browser CORS — never fetch from the browser. */
+function nldiBrowserPlaceholder(lat, lng) {
+  const u = new URL(USGS_NLDI_API);
+  u.searchParams.set("coords", `POINT(${lng} ${lat})`);
+  u.searchParams.set("f", "json");
+  return {
+    source: "https://www.usgs.gov/national-hydrography",
+    browser_only: true,
+    note: "NLDI is not available from browsers (CORS / 403). Use the backend proxy or open this request in a new tab:",
+    try_url: u.toString(),
+    feature_count: null,
+  };
 }
 
 async function epaPortals() {
@@ -79,19 +85,6 @@ async function epaPortals() {
       { title: "WATERS geospatial downloads", url: EPA_WATERDATA_DOWNLOADS },
     ],
   };
-}
-
-async function usgsNldi(lat, lng) {
-  try {
-    const u = new URL(USGS_NLDI_API);
-    u.searchParams.set("coords", `POINT(${lng} ${lat})`);
-    u.searchParams.set("f", "json");
-    const data = await getJson(u.toString());
-    const feats = data.features || [];
-    return { source: "https://www.usgs.gov/national-hydrography", feature_count: feats.length, sample: feats.slice(0, 3) };
-  } catch (e) {
-    return err(e.message || "nldi failed");
-  }
 }
 
 async function obisNearPoint(lat, lng) {
@@ -110,42 +103,45 @@ async function obisNearPoint(lat, lng) {
   }
 }
 
-async function fetchBackendBundle(lat, lng) {
+async function tryBackendGeodata(lat, lng) {
+  if (!shouldUseRelativeBackendProxy()) return null;
   const base = apiBase().replace(/\/$/, "");
-  const path = `${base}/api/geodata/site?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`;
-  const url = base ? path : `/api/geodata/site?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`;
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  const j = await r.json();
-  if (j && typeof j === "object" && !j.obis_occurrence) {
-    j.obis_occurrence = await obisNearPoint(lat, lng);
+  const path = `/api/geodata/site?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`;
+  const url = base ? `${base}${path}` : path;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!j || typeof j !== "object") return null;
+    return j;
+  } catch {
+    return null;
   }
-  return j;
 }
 
 /**
- * Aggregated environmental bundle (same shape as FastAPI GeodataSiteResponse + obis_occurrence).
- * Tries backend/proxy first when available; otherwise composes live calls in the browser.
+ * Geodata: Open-Meteo + OBIS + EPA links in-browser; CKAN/NLDI via backend only.
+ * Dev default skips `/api/geodata` unless `VITE_API_BASE_URL` or `VITE_TRY_BACKEND_PROXY=1` (avoids 500 spam).
  */
 export async function fetchGeodataBundle(lat, lng) {
-  const useBackendFirst = true;
-  if (useBackendFirst) {
-    try {
-      const j = await fetchBackendBundle(lat, lng);
-      if (j && typeof j === "object") return j;
-    } catch {
-      /* fall through to client compose */
-    }
-  }
-
-  const [marine, forecast, canada, epa, nldi, obis] = await Promise.all([
+  const [marine, forecast, epa, obis] = await Promise.all([
     openMeteoMarine(lat, lng),
     openMeteoForecast(lat, lng),
-    canadaDfo(),
     epaPortals(),
-    usgsNldi(lat, lng),
     obisNearPoint(lat, lng),
   ]);
+
+  const backend = await tryBackendGeodata(lat, lng);
+  if (backend) {
+    return {
+      ...backend,
+      obis_occurrence: !backend.obis_occurrence || backend.obis_occurrence.error ? obis : backend.obis_occurrence,
+      open_meteo_marine: backend.open_meteo_marine?.error && !marine.error ? marine : backend.open_meteo_marine,
+      open_meteo_forecast: backend.open_meteo_forecast?.error && !forecast.error ? forecast : backend.open_meteo_forecast,
+      canada_open_dfo: backend.canada_open_dfo?.error ? canadaBrowserPlaceholder() : backend.canada_open_dfo,
+      usgs_nldi: backend.usgs_nldi?.error ? nldiBrowserPlaceholder(lat, lng) : backend.usgs_nldi,
+    };
+  }
 
   const fetchedAt = new Date().toISOString();
   return {
@@ -154,8 +150,8 @@ export async function fetchGeodataBundle(lat, lng) {
     open_meteo_marine: marine,
     open_meteo_forecast: forecast,
     open_weather: null,
-    canada_open_dfo: canada,
-    usgs_nldi: nldi,
+    canada_open_dfo: canadaBrowserPlaceholder(),
+    usgs_nldi: nldiBrowserPlaceholder(lat, lng),
     epa_datagov: epa,
     obis_occurrence: obis,
     references: VERIFICATION_REFERENCE_LINKS,

@@ -6,7 +6,7 @@ export default function AppFooter({ onContact, onFeedback }) {
   return (
     <footer className="border-t border-border bg-surface">
       <div className="mx-auto max-w-content px-4 py-8 md:px-8">
-        <div className="mb-8">
+        <div id="site-newsletter" className="mb-8 scroll-mt-24">
           <NewsletterStrip />
         </div>
         <div className="grid gap-8 md:grid-cols-3">
