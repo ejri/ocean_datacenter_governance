@@ -4,10 +4,8 @@ import THEME from "../theme";
 /**
  * Physics-based 2D advection-diffusion plume simulation.
  * Core model: Gaussian line-source solution with downstream advection.
- *   ΔT(x,y,t) = ΔT0 * exp(-((y - y_c)^2)/(4*K_y*t_eff)) * exp(-(x/(u*tau_mix)))
- * where t_eff = max(x/u, 1s) and y_c tracks weak buoyant rise with distance.
  */
-export default function PlumeCanvas({ power, dischargeTemp, currentSpeed, ambientTemp, depth }) {
+export default function PlumeCanvas({ power, dischargeTemp, currentSpeed, ambientTemp, depth, pixelWidth = 800, pixelHeight = 500 }) {
   const canvasRef = useRef(null);
   const animRef = useRef(null);
 
@@ -15,8 +13,8 @@ export default function PlumeCanvas({ power, dischargeTemp, currentSpeed, ambien
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
-    const W = (canvas.width = 720);
-    const H = (canvas.height = 420);
+    const W = (canvas.width = Math.max(320, Math.floor(pixelWidth)));
+    const H = (canvas.height = Math.max(280, Math.floor(pixelHeight)));
     let frame = 0;
     const qThermalW = power * 1e6 * 0.9; // W
     const rhoCp = 4.1e6; // J/m^3/C (seawater approximation)
@@ -24,15 +22,15 @@ export default function PlumeCanvas({ power, dischargeTemp, currentSpeed, ambien
     const dischargeArea = 0.75; // m^2 representative manifold area
     const volumeFlux = Math.max(0.1, qThermalW / (rhoCp * Math.max(dischargeTemp, 0.1)));
     const nozzleVelocity = Math.max(0.1, volumeFlux / dischargeArea);
-    const xScaleM = 2.0; // pixels -> meters
-    const yScaleM = 1.6;
+    const xScaleM = (2.0 * 720) / W;
+    const yScaleM = (1.6 * 420) / H;
 
     // Horizontal/vertical effective eddy diffusivities (m^2/s)
     const kx = 0.08 + 0.6 * u;
     const ky = 0.03 + 0.35 * u;
     const tauMix = Math.max(25, depth * 2.5); // s
     const buoyancyFactor = Math.min(0.45, (dischargeTemp / Math.max(depth, 1)) * 0.7);
-    const podX = 110;
+    const podX = Math.min(110, W * 0.14);
     const podY = H * 0.6;
     const domainXMaxM = (W - podX - 30) * xScaleM;
 
@@ -41,18 +39,16 @@ export default function PlumeCanvas({ power, dischargeTemp, currentSpeed, ambien
       ctx.fillStyle = "#0a0e17";
       ctx.fillRect(0, 0, W, H);
 
-      // ── Water background gradient ──
       for (let y = 0; y < H; y += 2) {
         const alpha = 0.02 + (y / H) * 0.06;
         ctx.fillStyle = `rgba(14,165,233,${alpha})`;
         ctx.fillRect(0, y, W, 2);
       }
 
-      // ── Flow lines (directional field visualization) ──
       ctx.strokeStyle = "rgba(14,165,233,0.08)";
       ctx.lineWidth = 1;
       for (let i = 0; i < 15; i++) {
-        const y = 30 + i * 25;
+        const y = 30 + i * (H / 15);
         ctx.beginPath();
         for (let x = 0; x < W; x += 3) {
           const offset = Math.sin((x + frame * u * 120 + i * 48) * 0.018) * 3;
@@ -62,9 +58,8 @@ export default function PlumeCanvas({ power, dischargeTemp, currentSpeed, ambien
         ctx.stroke();
       }
 
-      // ── Data center pod ──
-      const podW = 60;
-      const podH = 25;
+      const podW = Math.min(60, W * 0.08);
+      const podH = Math.min(25, H * 0.05);
 
       ctx.fillStyle = "#1e293b";
       ctx.strokeStyle = THEME.accent;
@@ -74,19 +69,17 @@ export default function PlumeCanvas({ power, dischargeTemp, currentSpeed, ambien
       ctx.fill();
       ctx.stroke();
 
-      // Pod glow
       const podGlow = ctx.createRadialGradient(podX, podY, 5, podX, podY, 40);
       podGlow.addColorStop(0, "rgba(14,165,233,0.3)");
       podGlow.addColorStop(1, "rgba(14,165,233,0)");
       ctx.fillStyle = podGlow;
       ctx.fillRect(podX - 40, podY - 40, 80, 80);
 
-      // ── Thermal field from advection-diffusion equation ──
-      const stepX = 5;
-      const stepY = 5;
+      const stepX = Math.max(4, Math.floor(W / 140));
+      const stepY = Math.max(4, Math.floor(H / 90));
       const plumeOriginX = podX + podW / 2;
       const tWave = frame / 60;
-      let thresholdDistances = { epa03: null, ccme1: null, ca22: null };
+      const thresholdDistances = { epa03: null, ccme1: null, ca22: null };
 
       for (let px = plumeOriginX; px < W - 18; px += stepX) {
         const xM = (px - plumeOriginX) * xScaleM;
@@ -118,7 +111,6 @@ export default function PlumeCanvas({ power, dischargeTemp, currentSpeed, ambien
         }
       }
 
-      // ── Regulatory threshold lines ──
       const thresholds = [
         { key: "ccme1", label: "1.0C CCME", color: THEME.accent },
         { key: "epa03", label: "0.3C EPA/WA/OR", color: THEME.success },
@@ -146,7 +138,6 @@ export default function PlumeCanvas({ power, dischargeTemp, currentSpeed, ambien
         }
       });
 
-      // ── Info labels ──
       ctx.fillStyle = THEME.textMuted;
       ctx.font = "11px monospace";
       ctx.textAlign = "left";
@@ -157,13 +148,11 @@ export default function PlumeCanvas({ power, dischargeTemp, currentSpeed, ambien
       ctx.fillText(`Volume flux: ${volumeFlux.toFixed(2)} m3/s`, 12, 74);
       ctx.fillText(`Nozzle velocity: ${nozzleVelocity.toFixed(2)} m/s`, 12, 88);
 
-      // Pod label
       ctx.fillStyle = "#fff";
       ctx.font = "bold 9px monospace";
       ctx.textAlign = "center";
       ctx.fillText("DC", podX, podY + 3);
 
-      // ── Seabed ──
       ctx.strokeStyle = "#334155";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -179,14 +168,14 @@ export default function PlumeCanvas({ power, dischargeTemp, currentSpeed, ambien
 
     draw();
     return () => cancelAnimationFrame(animRef.current);
-  }, [power, dischargeTemp, currentSpeed, ambientTemp, depth]);
+  }, [power, dischargeTemp, currentSpeed, ambientTemp, depth, pixelWidth, pixelHeight]);
 
   return (
     <canvas
       ref={canvasRef}
+      className="block h-[500px] w-full md:h-[600px]"
       style={{
-        width: "100%",
-        height: 420,
+        maxWidth: "100%",
         borderRadius: 8,
         border: `1px solid ${THEME.border}`,
       }}

@@ -1,7 +1,5 @@
 import React, { useMemo, useState } from "react";
 import { useGeodataQuery } from "../hooks/useGeodataQuery";
-import DataSourcesSection from "./DataSourcesSection";
-import { OCEANIC_DC_GOVERNANCE_HUB } from "../config/dataSources";
 import { REGULATORY_ROWS, WATER_DC_REGULATIONS, filterRegulatoryRows, filterWaterDcRows } from "../data/regulatoryCatalog";
 
 function fmtTemp(v) {
@@ -159,28 +157,6 @@ export default function RegulationsPage({ lat, lng, siteName }) {
         {rows.length === 0 && <p className="mt-3 text-sm text-fg-tertiary">No rows match “{q}”.</p>}
       </section>
 
-      <section aria-labelledby="embed-heading" className="card p-4 md:p-6">
-        <h2 id="embed-heading" className="mb-2 text-sm font-bold text-fg">
-          Oceanic datacenters governance hub
-        </h2>
-        <p className="mb-4 max-w-3xl text-xs text-fg-secondary">
-          Embedded public site for cross-project context (regs, risks). If the frame is blocked by CSP, open in a new tab.
-        </p>
-        <div className="overflow-hidden rounded-ds-xl border border-border bg-canvas-muted">
-          <iframe
-            title="Oceanic datacenters governance"
-            src={OCEANIC_DC_GOVERNANCE_HUB}
-            className="h-[min(70vh,520px)] w-full bg-surface"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
-        </div>
-        <a href={OCEANIC_DC_GOVERNANCE_HUB} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-medium text-accent hover:underline">
-          Open {OCEANIC_DC_GOVERNANCE_HUB} in new tab
-        </a>
-      </section>
-
-      <DataSourcesSection title="Data sources (APIs & portals)" />
     </div>
   );
 }

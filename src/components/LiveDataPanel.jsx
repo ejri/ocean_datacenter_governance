@@ -169,9 +169,11 @@ export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 15 }) 
           <div className="rounded-ds border border-border bg-canvas-subtle p-3">
             <div className="mb-1 flex flex-wrap items-center gap-2">
               <span className="font-semibold text-fg">Canada Open Data (DFO)</span>
-              {canada?.via_proxy && <DataBadge variant="proxy">Proxy</DataBadge>}
-              {canada?.fallback && <DataBadge variant="fallback">Portal only</DataBadge>}
+              {canada?.static_cached && <DataBadge variant="neutral">Cached</DataBadge>}
+              {canada?.via_proxy && !canada?.static_cached && <DataBadge variant="proxy">Proxy</DataBadge>}
+              {canada?.fallback && !canada?.static_cached && <DataBadge variant="fallback">Portal only</DataBadge>}
             </div>
+            {canada?.cache_message && <p className="mb-2 text-xs font-medium text-success">{canada.cache_message}</p>}
             {canada?.browser_only && canada?.note ? (
               <p className="text-xs leading-relaxed text-fg-secondary">{canada.note}</p>
             ) : canada?.error && !canada?.packages?.length ? (
@@ -187,30 +189,40 @@ export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 15 }) 
                 ))}
               </ul>
             )}
-            {canada?.note && !canada?.browser_only && <p className="mt-1 text-[10px] text-fg-tertiary">{canada.note}</p>}
+            {canada?.count != null && <p className="mt-1 text-[10px] text-fg-tertiary">Indexed packages (cached): {canada.count}</p>}
+            {canada?.note && !canada?.browser_only && !canada?.static_cached && <p className="mt-1 text-[10px] text-fg-tertiary">{canada.note}</p>}
             {canada?.source && <SourceLink href={canada.source} label="Open Government (DFO) search" />}
           </div>
           <div className="rounded-ds border border-border bg-canvas-subtle p-3">
             <div className="mb-1 flex flex-wrap items-center gap-2">
               <span className="font-semibold text-fg">USGS NLDI (hydrography links)</span>
-              {nldi?.via_proxy && <DataBadge variant="proxy">Proxy</DataBadge>}
-              {nldi?.fallback && <DataBadge variant="fallback">Fallback</DataBadge>}
+              {nldi?.static_cached && <DataBadge variant="neutral">Cached</DataBadge>}
+              {nldi?.via_proxy && !nldi?.static_cached && <DataBadge variant="proxy">Proxy</DataBadge>}
+              {nldi?.fallback && !nldi?.static_cached && <DataBadge variant="fallback">Fallback</DataBadge>}
             </div>
-            {(nldi?.browser_only || nldi?.fallback) && nldi?.note ? (
+            {nldi?.cache_message && <p className="mb-2 text-xs font-medium text-success">{nldi.cache_message}</p>}
+            {nldi?.features?.length ? (
+              <ul className="m-0 list-disc space-y-1 pl-4 text-fg-secondary">
+                {nldi.features.map((f, i) => (
+                  <li key={i}>
+                    {typeof f === "object" ? (
+                      <>
+                        {f.name}
+                        {f.distance ? <span className="text-fg-tertiary"> — {f.distance}</span> : null}
+                      </>
+                    ) : (
+                      f
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (nldi?.browser_only || nldi?.fallback) && nldi?.note ? (
               <div className="text-xs leading-relaxed text-fg-secondary">
                 <p className="mb-2">{nldi.note}</p>
                 {nldi.try_url && (
                   <a href={nldi.try_url} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
                     Open NLDI query in new tab
                   </a>
-                )}
-                {nldi.nwis_screening?.try_url && (
-                  <p className="mt-2 text-[10px] text-fg-tertiary">
-                    NWIS screening (experimental):{" "}
-                    <a href={nldi.nwis_screening.try_url} className="text-accent hover:underline" target="_blank" rel="noopener noreferrer">
-                      waterservices.usgs.gov
-                    </a>
-                  </p>
                 )}
               </div>
             ) : nldi?.error ? (

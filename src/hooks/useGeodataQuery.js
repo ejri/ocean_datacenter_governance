@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchGeodataBundle } from "../api/fetchGeodataBundle";
 
-const CACHE_TTL_MS = 60 * 60 * 1000;
+const CACHE_TTL_MS = 2 * 60 * 60 * 1000;
 
 function cacheKey(lat, lng) {
   return `odcg_geodata_${lat.toFixed(4)}_${lng.toFixed(4)}`;
@@ -61,7 +61,7 @@ async function fetchGeodataWithRecovery(lat, lng) {
 }
 
 /**
- * Live environmental bundle: TanStack Query, 1h localStorage TTL, 15min poll only after a successful live fetch.
+ * Live environmental bundle: TanStack Query, 2h localStorage TTL, 15min poll only after a successful live fetch.
  */
 export function useGeodataQuery(lat, lng, pollMinutes = 15) {
   const intervalMs = Math.min(Math.max(pollMinutes, 5), 15) * 60 * 1000;

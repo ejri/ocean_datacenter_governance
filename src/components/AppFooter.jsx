@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { DATA_FEED_API_COUNT } from "../config/dataSources";
 import NewsletterBand from "./NewsletterBand";
 
 export default function AppFooter({ onContact, onFeedback }) {
@@ -37,6 +38,11 @@ export default function AppFooter({ onContact, onFeedback }) {
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-tertiary">Product</h3>
             <ul className="space-y-2 text-sm text-fg-secondary">
               <li>
+                <Link to="/sources" className="hover:text-accent">
+                  Data Sources ({DATA_FEED_API_COUNT} APIs)
+                </Link>
+              </li>
+              <li>
                 <Link to="/design" className="hover:text-accent">
                   Design system preview
                 </Link>
@@ -59,7 +65,7 @@ export default function AppFooter({ onContact, onFeedback }) {
           Data references: NOAA, EPA, DFO, CCME, NANOOS, OBIS — verify on official portals.
         </p>
       </div>
-      <NewsletterBand variant="footer" />
+      <NewsletterBand />
     </footer>
   );
 }

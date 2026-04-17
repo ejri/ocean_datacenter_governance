@@ -42,7 +42,9 @@ export default function DocumentManager() {
       const resp = await fetch(url);
       const text = await resp.text();
       if (resp.status >= 500) {
-        console.error("Document API 500", url, text?.slice?.(0, 400));
+        if (import.meta.env?.DEV) {
+          console.debug("Document API 500", url);
+        }
         setDocuments([
           {
             id: "cached-mock",
@@ -60,7 +62,9 @@ export default function DocumentManager() {
       setDocuments(data.documents || []);
       setError("");
     } catch (e) {
-      console.error("Document list fetch", e);
+      if (import.meta.env?.DEV) {
+        console.debug("Document list fetch", e);
+      }
       setError("Could not reach the document API. Start FastAPI on port 8000 or set VITE_API_BASE_URL.");
       setDocuments([]);
     } finally {

@@ -3,7 +3,8 @@
  * Live fetches build request URLs from these constants + lat/lng query params.
  */
 
-export const OPEN_METEO_MARINE_API = "https://marine-api.open-meteo.com/v1/marine";
+/** Marine layer (hourly wave + water surface temp) — main Open-Meteo API host. */
+export const OPEN_METEO_MARINE_API = "https://api.open-meteo.com/v1/marine";
 export const OPEN_METEO_FORECAST_API = "https://api.open-meteo.com/v1/forecast";
 export const OPEN_METEO_MARINE_DOCS = "https://open-meteo.com/en/docs/marine-weather-api";
 
@@ -35,7 +36,7 @@ export const OCEANIC_DC_GOVERNANCE_HUB =
   (typeof import.meta !== "undefined" && import.meta.env?.VITE_OCEANIC_DC_GOVERNANCE_SITE_URL) ||
   "https://oceanic-datacenters-governance.netlify.app/";
 
-/** Feeds shown in “connected data” style lists — all URLs from this module. */
+/** Feeds shown on the dedicated Sources page — count for footer link copy. */
 export const DATA_FEED_ENDPOINTS = [
   {
     name: "NOAA CoastWatch (ERDDAP)",
@@ -115,6 +116,8 @@ export const DATA_FEED_ENDPOINTS = [
     apiDocUrl: "https://services.pacificclimate.org/scip/",
   },
 ];
+
+export const DATA_FEED_API_COUNT = DATA_FEED_ENDPOINTS.length;
 
 /** Shown in geodata “references” strip — same links backend uses conceptually. */
 export const VERIFICATION_REFERENCE_LINKS = [

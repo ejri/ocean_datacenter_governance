@@ -8,8 +8,8 @@ export default function App() {
   return (
     <NewsletterProvider>
       <Routes>
-        <Route path="/" element={<GovernanceApp />} />
         <Route path="/design" element={<DesignSystem />} />
+        <Route path="/*" element={<GovernanceApp />} />
       </Routes>
     </NewsletterProvider>
   );

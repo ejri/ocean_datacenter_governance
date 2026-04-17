@@ -1,18 +1,16 @@
 import React from "react";
 import THEME from "./theme";
 import SPECIES_DATA from "./data/species";
-import CANDIDATE_SITES, { DATA_SOURCES, PLUME_DEFAULTS } from "./data/sites";
+import CANDIDATE_SITES, { DATA_SOURCES } from "./data/sites";
 import { HABITAT_LOSS_PROJECTIONS, ML_ARCHITECTURE_LAYERS } from "./data/migration";
 import { GlowDot, Badge, RiskBadge, ThermalBar } from "./components/UIComponents";
 import WestCoastMap from "./components/WestCoastMap";
-import PlumeCanvas from "./components/PlumeCanvas";
-import RAGAssistant from "./components/RAGAssistant";
+import PlumeThermalSection from "./components/PlumeThermalSection";
 import DocumentManager from "./components/DocumentManager";
 import LiveDataPanel from "./components/LiveDataPanel";
 import ApiSectionErrorBoundary from "./components/ApiSectionErrorBoundary";
-import NewsletterBand from "./components/NewsletterBand";
+import ServiceErrorBoundary from "./components/ServiceErrorBoundary";
 import MigrationTimeline from "./components/MigrationTimeline";
-import DataSourcesSection from "./components/DataSourcesSection";
 
 export default function DataWorkspace({
   sub,
@@ -90,8 +88,6 @@ export default function DataWorkspace({
               <ApiSectionErrorBoundary>
                 <LiveDataPanel lat={selectedSite.lat} lng={selectedSite.lng} siteName={selectedSite.name} pollMinutes={15} />
               </ApiSectionErrorBoundary>
-              <NewsletterBand variant="mid" />
-              <DataSourcesSection />
             </>
           )}
         </div>
@@ -187,7 +183,6 @@ export default function DataWorkspace({
               </div>
             ))}
           </div>
-          <DataSourcesSection />
         </div>
       </div>
     );
@@ -244,10 +239,7 @@ export default function DataWorkspace({
           </div>
         </div>
         <div className="flex flex-col gap-4">
-          <div className="card p-4">
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-accent">Thermal plume</div>
-            <PlumeCanvas {...plume} />
-          </div>
+          <PlumeThermalSection plume={plume} />
           <div className="grid gap-3 sm:grid-cols-3">
             {[
               { label: "Heat output", value: `${(plume.powerMW * 0.9).toFixed(1)} MW`, sub: "90% thermal", color: THEME.danger },
@@ -273,7 +265,6 @@ export default function DataWorkspace({
               </div>
             ))}
           </div>
-          <DataSourcesSection />
         </div>
       </div>
     );
@@ -323,7 +314,6 @@ export default function DataWorkspace({
             </p>
           </div>
         </div>
-        <DataSourcesSection />
       </div>
     );
   }
@@ -331,23 +321,9 @@ export default function DataWorkspace({
   if (sub === "documents") {
     return (
       <div className="animate-ds-fade-in">
-        <DocumentManager />
-        <div className="mt-6">
-          <DataSourcesSection />
-        </div>
-      </div>
-    );
-  }
-
-  if (sub === "rag") {
-    return (
-      <div className="animate-ds-fade-in flex min-h-[calc(100vh-12rem)] flex-col">
-        <div className="card flex min-h-0 flex-1 flex-col overflow-hidden">
-          <RAGAssistant />
-        </div>
-        <div className="mt-6">
-          <DataSourcesSection />
-        </div>
+        <ServiceErrorBoundary>
+          <DocumentManager />
+        </ServiceErrorBoundary>
       </div>
     );
   }
