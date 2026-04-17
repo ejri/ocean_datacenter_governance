@@ -40,16 +40,6 @@ export const PRIMARY_TABS = [
     description: "Official portals and APIs behind the numbers—open each link to fact-check against primary sources.",
     tourId: "nav-sources",
   },
-  {
-    id: "contact",
-    label: "Contact",
-    short: "Contact",
-    path: "/contact",
-    icon: "✉",
-    title: "Contact",
-    description: "Reach the team, open the contact form, and find social links.",
-    tourId: "nav-contact",
-  },
 ];
 
 export const DATA_SUBTABS = [

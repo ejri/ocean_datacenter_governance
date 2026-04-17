@@ -5,7 +5,7 @@ import NewsletterBand from "./NewsletterBand";
 
 export default function AppFooter({ onContact, onFeedback }) {
   return (
-    <footer className="mt-auto flex flex-col border-t border-border bg-surface">
+    <footer className="mt-auto border-t border-border bg-surface">
       <div className="mx-auto w-full max-w-content px-4 py-8 md:px-8">
         <div className="grid gap-8 md:grid-cols-3">
           <div>
@@ -33,6 +33,7 @@ export default function AppFooter({ onContact, onFeedback }) {
             <button type="button" onClick={onContact} className="mt-3 text-sm font-medium text-accent hover:underline">
               Open contact form
             </button>
+            <NewsletterBand />
           </div>
           <div>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-tertiary">Product</h3>
@@ -65,7 +66,6 @@ export default function AppFooter({ onContact, onFeedback }) {
           Data references: NOAA, EPA, DFO, CCME, NANOOS, OBIS — verify on official portals.
         </p>
       </div>
-      <NewsletterBand />
     </footer>
   );
 }

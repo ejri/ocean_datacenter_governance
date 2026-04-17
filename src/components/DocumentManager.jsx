@@ -78,7 +78,7 @@ export default function DocumentManager() {
 
   const uploadFile = async (file) => {
     if (!shouldUseRelativeBackendProxy()) {
-      setError("Document API is disabled in this dev profile. Set VITE_TRY_BACKEND_PROXY=1 or VITE_API_BASE_URL.");
+      setError("Document API is disabled. Remove VITE_SKIP_BACKEND_PROXY from .env or set VITE_API_BASE_URL, then restart Vite.");
       return;
     }
     setUploading(true);
@@ -106,7 +106,7 @@ export default function DocumentManager() {
   const ingestUrl = async () => {
     if (!urlInput.trim()) return;
     if (!shouldUseRelativeBackendProxy()) {
-      setError("Document API is disabled in this dev profile. Set VITE_TRY_BACKEND_PROXY=1 or VITE_API_BASE_URL.");
+      setError("Document API is disabled. Remove VITE_SKIP_BACKEND_PROXY from .env or set VITE_API_BASE_URL, then restart Vite.");
       return;
     }
     setUploading(true);
@@ -166,8 +166,8 @@ export default function DocumentManager() {
           className="rounded-ds-xl border border-border bg-canvas-subtle px-4 py-3 text-sm text-fg-secondary"
           role="status"
         >
-          Document API requests are off in local dev (avoids proxy 500s). Set <code className="font-mono text-xs">VITE_API_BASE_URL=http://127.0.0.1:8000</code> or{" "}
-          <code className="font-mono text-xs">VITE_TRY_BACKEND_PROXY=1</code> in <code className="font-mono text-xs">.env</code>, then restart Vite.
+          Document API requests are off because <code className="font-mono text-xs">VITE_SKIP_BACKEND_PROXY=1</code> is set. Remove it (dev defaults to the Vite proxy on port 8000) or set{" "}
+          <code className="font-mono text-xs">VITE_API_BASE_URL</code>, then restart Vite. Ensure FastAPI is running on <code className="font-mono text-xs">127.0.0.1:8000</code>.
         </div>
       )}
       {/* ─── Upload Section ─── */}

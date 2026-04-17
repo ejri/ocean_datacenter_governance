@@ -17,7 +17,6 @@ import { PRIMARY_TABS, DATA_SUBTABS } from "./copy/tabCopy";
 
 function matchPrimary(pathname) {
   if (pathname.startsWith("/sources")) return "sources";
-  if (pathname.startsWith("/contact")) return "contact";
   if (pathname.startsWith("/regulations")) return "regulations";
   if (pathname.startsWith("/data")) return "data";
   return "overview";
@@ -62,6 +61,12 @@ export default function GovernanceApp() {
   useEffect(() => {
     if (location.pathname === "/data") {
       navigate("/data/sites", { replace: true });
+    }
+  }, [location.pathname, navigate]);
+
+  useEffect(() => {
+    if (location.pathname === "/contact" || location.pathname.startsWith("/contact/")) {
+      navigate("/", { replace: true });
     }
   }, [location.pathname, navigate]);
 
@@ -233,41 +238,6 @@ export default function GovernanceApp() {
           </div>
         )}
 
-        {primary === "contact" && (
-          <div className="animate-ds-fade-in">
-            <TabIntro icon={activePrimary.icon} title={activePrimary.title} description={activePrimary.description} />
-            <div className="card max-w-xl p-6">
-              <h2 className="mb-2 text-sm font-bold text-fg">Direct</h2>
-              <p className="text-sm text-fg-secondary">
-                Email{" "}
-                <a href="mailto:governance@example.org" className="text-accent hover:underline">
-                  governance@example.org
-                </a>
-              </p>
-              <p className="mt-2 text-sm text-fg-secondary">
-                Phone{" "}
-                <a href="tel:+12065550123" className="text-accent hover:underline">
-                  +1 (206) 555-0123
-                </a>
-              </p>
-              <div className="mt-4 flex gap-4 text-sm">
-                <a href="https://www.linkedin.com" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
-                  LinkedIn
-                </a>
-                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
-                  Twitter / X
-                </a>
-              </div>
-              <button
-                type="button"
-                onClick={() => setContactOpen(true)}
-                className="mt-6 rounded-ds bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover focus:outline-none focus-visible:shadow-focus"
-              >
-                Open contact form
-              </button>
-            </div>
-          </div>
-        )}
       </main>
 
       <AppFooter onContact={() => setContactOpen(true)} onFeedback={() => setFeedbackOpen(true)} />
