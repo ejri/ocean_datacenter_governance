@@ -40,15 +40,32 @@ export default function DocumentManager() {
     try {
       const url = apiBaseUrl ? `${apiBaseUrl.replace(/\/$/, "")}/api/documents/?limit=50` : "/api/documents/?limit=50";
       const resp = await fetch(url);
+      const text = await resp.text();
+      if (resp.status >= 500) {
+        console.error("Document API 500", url, text?.slice?.(0, 400));
+        setDocuments([
+          {
+            id: "cached-mock",
+            title: "Screening document (placeholder)",
+            status: "completed",
+            source: "Cached",
+            created_at: new Date().toISOString(),
+          },
+        ]);
+        setError("Failed (server). Using fallback. Source: document API (see console).");
+        return;
+      }
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const data = await resp.json();
+      const data = JSON.parse(text);
       setDocuments(data.documents || []);
       setError("");
-    } catch {
+    } catch (e) {
+      console.error("Document list fetch", e);
       setError("Could not reach the document API. Start FastAPI on port 8000 or set VITE_API_BASE_URL.");
       setDocuments([]);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, [apiBaseUrl]);
 
   useEffect(() => {

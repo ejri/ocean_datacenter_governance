@@ -9,6 +9,8 @@ import PlumeCanvas from "./components/PlumeCanvas";
 import RAGAssistant from "./components/RAGAssistant";
 import DocumentManager from "./components/DocumentManager";
 import LiveDataPanel from "./components/LiveDataPanel";
+import ApiSectionErrorBoundary from "./components/ApiSectionErrorBoundary";
+import NewsletterBand from "./components/NewsletterBand";
 import MigrationTimeline from "./components/MigrationTimeline";
 import DataSourcesSection from "./components/DataSourcesSection";
 
@@ -85,7 +87,10 @@ export default function DataWorkspace({
                   </div>
                 ))}
               </div>
-              <LiveDataPanel lat={selectedSite.lat} lng={selectedSite.lng} siteName={selectedSite.name} pollMinutes={8} />
+              <ApiSectionErrorBoundary>
+                <LiveDataPanel lat={selectedSite.lat} lng={selectedSite.lng} siteName={selectedSite.name} pollMinutes={15} />
+              </ApiSectionErrorBoundary>
+              <NewsletterBand variant="mid" />
               <DataSourcesSection />
             </>
           )}

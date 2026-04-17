@@ -1,6 +1,6 @@
 import React from "react";
 import THEME from "../theme";
-import { GlowDot } from "./UIComponents";
+import { GlowDot, Badge } from "./UIComponents";
 import { useGeodataQuery } from "../hooks/useGeodataQuery";
 import { VERIFICATION_REFERENCE_LINKS } from "../config/dataSources";
 
@@ -18,7 +18,21 @@ function SourceLink({ href, label }) {
   );
 }
 
-export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 8 }) {
+function DataBadge({ children, variant = "neutral" }) {
+  const cls =
+    variant === "proxy"
+      ? "border-accent/40 bg-accent-muted text-accent"
+      : variant === "fallback"
+        ? "border-warning/40 bg-warning/10 text-warning"
+        : "border-border bg-canvas-muted text-fg-secondary";
+  return (
+    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${cls}`} role="status">
+      {children}
+    </span>
+  );
+}
+
+export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 15 }) {
   const { data: envelope, isFetching, isError, error, refetch, dataUpdatedAt } = useGeodataQuery(lat, lng, pollMinutes);
 
   const payload = envelope?.data;
@@ -39,6 +53,7 @@ export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 8 }) {
       : null;
 
   const errMsg = envelope?.err || (isError && error?.message) || "";
+  const showDegraded = !!payload?._fatalFallback || !!marine?._mock || !!forecast?._mock;
 
   return (
     <div
@@ -73,27 +88,45 @@ export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 8 }) {
       )}
       {!envelope?.fromCache && errMsg && !payload && (
         <div className="mb-2 text-xs text-danger" role="alert">
-          {errMsg} (start the FastAPI backend and use the Vite proxy, or rely on browser-side Open-Meteo / OBIS.)
+          {errMsg}
         </div>
       )}
-      {loading && <div className="text-sm text-fg-tertiary">Loading Open-Meteo, OBIS, CKAN, USGS…</div>}
+      {showDegraded && payload && (
+        <div className="mb-2 rounded-ds border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-fg" role="status">
+          Failed (CORS/Network). Using fallback/cached where needed. Check each block for its official source link.
+        </div>
+      )}
+      {loading && <div className="text-sm text-fg-tertiary">Loading…</div>}
+      {isError && !payload && <div className="text-sm text-danger">Failed (CORS/Network). {error?.message || "Unknown error"}</div>}
       {payload && (
         <div className="flex flex-col gap-3 text-xs">
           <div className="rounded-ds border border-border bg-canvas-subtle p-3">
             <div className="mb-1 flex flex-wrap items-center gap-2">
               <span className="font-semibold text-fg">Open-Meteo (marine)</span>
-              <span className="rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-success">Live</span>
+              <Badge color={marine?._mock ? THEME.warning : THEME.success}>{marine?._mock ? "Fallback" : "Live"}</Badge>
+              {marine?._mock && <DataBadge variant="fallback">Screening SST</DataBadge>}
             </div>
-            {marine?.error ? <span className="text-danger">{marine.error}</span> : (
+            {marine?.error ? (
+              <span className="text-danger">{marine.error}</span>
+            ) : (
               <div className="text-fg-secondary">
                 SST: {fmtTemp(marine?.current?.sea_surface_temperature)} · Wave: {marine?.current?.wave_height != null ? `${marine.current.wave_height} m` : "—"}
+                {marine?.current?.sea_state != null && marine.current.sea_state !== "" ? (
+                  <span className="ml-1">· Sea state: {String(marine.current.sea_state)}</span>
+                ) : null}
               </div>
             )}
+            {marine?.note && <p className="mt-1 text-[10px] text-fg-tertiary">{marine.note}</p>}
             <SourceLink href={marine?.source} label="Open-Meteo marine API" />
           </div>
           <div className="rounded-ds border border-border bg-canvas-subtle p-3">
-            <div className="mb-1 font-semibold text-fg">Open-Meteo (atmosphere)</div>
-            {forecast?.error ? <span className="text-danger">{forecast.error}</span> : (
+            <div className="mb-1 flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-fg">Open-Meteo (atmosphere)</span>
+              {forecast?._mock && <DataBadge variant="fallback">Fallback</DataBadge>}
+            </div>
+            {forecast?.error ? (
+              <span className="text-danger">{forecast.error}</span>
+            ) : (
               <div className="text-fg-secondary">
                 Air: {fmtTemp(forecast?.current?.temperature_2m)} · Wind: {forecast?.current?.wind_speed_10m != null ? `${forecast.current.wind_speed_10m} m/s` : "—"}
               </div>
@@ -102,17 +135,24 @@ export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 8 }) {
           </div>
           {obis && (
             <div className="rounded-ds border border-border bg-canvas-subtle p-3">
-              <div className="mb-1 font-semibold text-fg">OBIS (biodiversity)</div>
-              {obis.error ? <span className="text-danger">{obis.error}</span> : (
+              <div className="mb-1 flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-fg">OBIS (biodiversity)</span>
+                {obis.via_proxy && <DataBadge variant="proxy">Proxy</DataBadge>}
+                {obis.fallback && <DataBadge variant="fallback">Estimate</DataBadge>}
+              </div>
+              {obis.error ? (
+                <span className="text-danger">{obis.error}</span>
+              ) : (
                 <div className="text-fg-secondary">
                   <div>
                     <span>Occurrence records (API total): </span>
-                    <strong className="text-fg">{obis.total ?? "—"}</strong>
+                    <strong className="text-fg">{obis.total ?? obis.display_total ?? "—"}</strong>
+                    {obis.fallback && obis.total == null ? <span className="ml-1 text-fg-tertiary">(screening)</span> : null}
                   </div>
                   {obis.geometry ? <div className="mt-1 text-[10px] text-fg-tertiary">Geometry: {obis.geometry}</div> : null}
                 </div>
               )}
-              <SourceLink href="https://api.obis.org/v3/occurrence" label="OBIS API v3 occurrence" />
+              <SourceLink href={obis.source || "https://api.obis.org/v3/occurrence"} label="OBIS API v3 occurrence" />
             </div>
           )}
           {owm && (
@@ -127,15 +167,19 @@ export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 8 }) {
             </div>
           )}
           <div className="rounded-ds border border-border bg-canvas-subtle p-3">
-            <div className="mb-1 font-semibold text-fg">Canada Open Data (DFO)</div>
+            <div className="mb-1 flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-fg">Canada Open Data (DFO)</span>
+              {canada?.via_proxy && <DataBadge variant="proxy">Proxy</DataBadge>}
+              {canada?.fallback && <DataBadge variant="fallback">Portal only</DataBadge>}
+            </div>
             {canada?.browser_only && canada?.note ? (
               <p className="text-xs leading-relaxed text-fg-secondary">{canada.note}</p>
-            ) : canada?.error ? (
+            ) : canada?.error && !canada?.packages?.length ? (
               <span className="text-danger">{canada.error}</span>
             ) : (
               <ul className="m-0 list-disc space-y-1 pl-4 text-fg-secondary">
                 {(canada?.packages || []).slice(0, 5).map((p) => (
-                  <li key={p.name}>
+                  <li key={p.name || p.title}>
                     <a href={p.url} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent-hover underline-offset-2 hover:underline">
                       {p.title}
                     </a>
@@ -143,17 +187,30 @@ export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 8 }) {
                 ))}
               </ul>
             )}
+            {canada?.note && !canada?.browser_only && <p className="mt-1 text-[10px] text-fg-tertiary">{canada.note}</p>}
             {canada?.source && <SourceLink href={canada.source} label="Open Government (DFO) search" />}
           </div>
           <div className="rounded-ds border border-border bg-canvas-subtle p-3">
-            <div className="mb-1 font-semibold text-fg">USGS NLDI (hydrography links)</div>
-            {nldi?.browser_only && nldi?.note ? (
+            <div className="mb-1 flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-fg">USGS NLDI (hydrography links)</span>
+              {nldi?.via_proxy && <DataBadge variant="proxy">Proxy</DataBadge>}
+              {nldi?.fallback && <DataBadge variant="fallback">Fallback</DataBadge>}
+            </div>
+            {(nldi?.browser_only || nldi?.fallback) && nldi?.note ? (
               <div className="text-xs leading-relaxed text-fg-secondary">
                 <p className="mb-2">{nldi.note}</p>
                 {nldi.try_url && (
                   <a href={nldi.try_url} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
                     Open NLDI query in new tab
                   </a>
+                )}
+                {nldi.nwis_screening?.try_url && (
+                  <p className="mt-2 text-[10px] text-fg-tertiary">
+                    NWIS screening (experimental):{" "}
+                    <a href={nldi.nwis_screening.try_url} className="text-accent hover:underline" target="_blank" rel="noopener noreferrer">
+                      waterservices.usgs.gov
+                    </a>
+                  </p>
                 )}
               </div>
             ) : nldi?.error ? (
@@ -196,9 +253,9 @@ export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 8 }) {
         </ul>
       </div>
       <div className="mt-3 flex items-center gap-2 text-[10px] text-fg-tertiary">
-        <GlowDot color={THEME.success} size={5} pulse={!!payload && !errMsg} />
+        <GlowDot color={THEME.success} size={5} pulse={!!payload && !errMsg && envelope?.liveOk !== false} />
         <span>
-          TanStack Query polls every {Math.min(Math.max(pollMinutes, 5), 15)} min; Open-Meteo supports hourly marine fields. Cached if the network fails.
+          TanStack Query polls every {Math.min(Math.max(pollMinutes, 5), 15)} min after a successful live fetch; cache TTL 1h in localStorage.
         </span>
       </div>
     </div>

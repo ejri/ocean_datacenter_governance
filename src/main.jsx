@@ -10,7 +10,8 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 60 * 1000,
-      retry: 1,
+      retry: 3,
+      retryDelay: 1000,
       refetchOnWindowFocus: true,
     },
   },

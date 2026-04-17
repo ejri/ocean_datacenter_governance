@@ -11,7 +11,7 @@ function fmtTemp(v) {
 
 export default function RegulationsPage({ lat, lng, siteName }) {
   const [q, setQ] = useState("");
-  const { data: envelope, isFetching, isError, error, refetch, dataUpdatedAt } = useGeodataQuery(lat, lng, 8);
+  const { data: envelope, isFetching, isError, error, refetch, dataUpdatedAt } = useGeodataQuery(lat, lng, 15);
 
   const rows = useMemo(() => filterRegulatoryRows(REGULATORY_ROWS, q), [q]);
   const waterRows = useMemo(() => filterWaterDcRows(WATER_DC_REGULATIONS, q), [q]);
@@ -53,6 +53,7 @@ export default function RegulationsPage({ lat, lng, siteName }) {
             ) : (
               <p className="text-sm text-fg-secondary">
                 Sea surface: <strong className="text-fg">{fmtTemp(marine?.current?.sea_surface_temperature)}</strong>
+                {marine?._mock ? <span className="ml-2 text-[10px] font-semibold uppercase text-warning"> Cached / fallback</span> : null}
               </p>
             )}
             {marineSrc && (

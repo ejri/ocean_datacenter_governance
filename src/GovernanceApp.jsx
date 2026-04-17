@@ -12,6 +12,7 @@ import WhatsNewModal from "./components/WhatsNewModal";
 import NotificationBell from "./components/NotificationBell";
 import OnboardingTour, { shouldAutoStartTour } from "./components/OnboardingTour";
 import RegulationsPage from "./components/RegulationsPage";
+import NewsletterBand from "./components/NewsletterBand";
 import { PRIMARY_TABS, DATA_SUBTABS } from "./copy/tabCopy";
 import { CHANGELOG } from "./copy/changelog";
 
@@ -131,6 +132,8 @@ export default function GovernanceApp() {
         )}
       </header>
 
+      <NewsletterBand variant="hero" />
+
       <main id="main-content" data-tour="app-main" className="mx-auto w-full max-w-content flex-1 px-4 py-6 transition-opacity duration-base md:px-8 md:py-8" tabIndex={-1}>
         {primary === "overview" && (
           <div className="animate-ds-fade-in">
@@ -172,12 +175,7 @@ export default function GovernanceApp() {
                 ))}
               </div>
             </div>
-            <p className="mb-8 text-center text-sm text-fg-secondary">
-              <a href="#site-newsletter" className="font-medium text-accent hover:underline">
-                Subscribe for updates
-              </a>{" "}
-              (footer)
-            </p>
+            <NewsletterBand variant="mid" />
           </div>
         )}
 
@@ -235,11 +233,7 @@ export default function GovernanceApp() {
               </ul>
             </div>
             <p className="text-sm text-fg-secondary">
-              Regulation-related digests use the same signup in the{" "}
-              <a href="#site-newsletter" className="font-medium text-accent hover:underline">
-                footer
-              </a>
-              . Set <code className="font-mono text-xs">VITE_MAILCHIMP_POST_URL</code> for Mailchimp.
+              Digests use the same signup as the hero, mid-page, and sticky footer bands. Set <code className="font-mono text-xs">VITE_MAILCHIMP_POST_URL</code> for Mailchimp.
             </p>
           </div>
         )}
@@ -274,13 +268,10 @@ export default function GovernanceApp() {
               <div className="card p-6">
                 <h2 className="mb-2 text-sm font-bold text-fg">Newsletter</h2>
                 <p className="text-sm text-fg-secondary">
-                  One signup form lives in the site footer so it is not repeated on every tab. Use the link below—double opt-in applies when Mailchimp (or your provider) is connected.
+                  The same email + “Regulation updates too?” form appears at the top of the app, after the overview data cards, and in the sticky footer. Double opt-in applies when your provider is connected.
                 </p>
-                <a
-                  href="#site-newsletter"
-                  className="mt-4 inline-flex rounded-ds bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover focus:outline-none focus-visible:shadow-focus"
-                >
-                  Go to subscribe
+                <a href="#site-newsletter" className="mt-4 inline-block text-sm font-medium text-accent hover:underline">
+                  Jump to footer signup
                 </a>
               </div>
             </div>
