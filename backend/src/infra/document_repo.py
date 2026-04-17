@@ -33,16 +33,27 @@ class ElasticDocumentRepository:
             return None
 
     async def list_all(self, limit: int = 50, offset: int = 0) -> list[Document]:
-        resp = await self._client.search(
-            index=DOCUMENTS_INDEX,
-            body={
-                "query": {"match_all": {}},
-                "sort": [{"uploaded_at": {"order": "desc"}}],
-                "from": offset,
-                "size": limit,
-            },
-        )
-        return [Document.model_validate(hit["_source"]) for hit in resp["hits"]["hits"]]
+        try:
+            resp = await self._client.search(
+                index=DOCUMENTS_INDEX,
+                body={
+                    "query": {"match_all": {}},
+                    "sort": [{"uploaded_at": {"order": "desc"}}],
+                    "from": offset,
+                    "size": limit,
+                },
+            )
+        except Exception as exc:  # noqa: BLE001
+            log.warning("document_list_search_failed", error=str(exc))
+            return []
+
+        out: list[Document] = []
+        for hit in resp.get("hits", {}).get("hits", []):
+            try:
+                out.append(Document.model_validate(hit["_source"]))
+            except Exception as exc:  # noqa: BLE001
+                log.warning("document_hit_invalid", hit_id=hit.get("_id"), error=str(exc))
+        return out
 
     async def update_status(
         self, document_id: str, status: DocumentStatus, **fields: object

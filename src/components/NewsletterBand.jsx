@@ -9,11 +9,11 @@ export default function NewsletterBand() {
   const { email, setEmail, regUpdates, setRegUpdates, busy, submit } = useNewsletter();
 
   return (
-    <aside id="site-newsletter" className="mt-8 scroll-mt-24 border-t border-border pt-6">
+    <aside id="site-newsletter" className="mt-8 w-full scroll-mt-24 border-t border-border pt-6">
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-tertiary">Subscribe for updates</p>
       <form
         onSubmit={submit}
-        className="flex flex-col gap-3 rounded-ds-xl border border-border bg-canvas-subtle p-4 shadow-card md:flex-row md:items-end md:justify-between"
+        className="flex w-full flex-col gap-3 rounded-ds-xl border border-border bg-canvas-subtle p-4 shadow-card md:flex-row md:items-end md:justify-between"
         aria-label="Newsletter signup"
         data-tour="footer-newsletter"
       >

@@ -51,40 +51,79 @@ function readOrWriteStatic(prefix, lat, lng, factory) {
   return payload;
 }
 
-/** Open-Meteo marine: api.open-meteo.com hourly wave + water surface temperature (no invalid params). */
+/** Next hourly rows for marine (wave, swell, SST). */
+function buildMarineHourlyPreview(hourly, maxRows = 8) {
+  if (!hourly?.time?.length) return [];
+  const now = Date.now();
+  const times = hourly.time;
+  let start = times.findIndex((t) => new Date(t).getTime() >= now - 30 * 60 * 1000);
+  if (start < 0) start = 0;
+  const out = [];
+  for (let i = start; i < Math.min(start + maxRows, times.length); i++) {
+    out.push({
+      time: times[i],
+      wave_height: hourly.wave_height?.[i],
+      swell_wave_height: hourly.swell_wave_height?.[i],
+      sea_surface_temperature: hourly.sea_surface_temperature?.[i],
+    });
+  }
+  return out;
+}
+
+/**
+ * Open-Meteo Marine Weather API at the app’s WGS84 coordinates (candidate sites / regulations).
+ * @see https://open-meteo.com/en/docs/marine-weather-api
+ */
 async function openMeteoMarine(lat, lng) {
   try {
     const u = new URL(OPEN_METEO_MARINE_API);
     u.searchParams.set("latitude", String(lat));
     u.searchParams.set("longitude", String(lng));
-    u.searchParams.set("hourly", "wave_height,water_surface_temperature");
-    u.searchParams.set("timezone", "America/Vancouver");
+    u.searchParams.set(
+      "current",
+      "wave_height,wave_direction,wave_period,wind_wave_height,swell_wave_height,ocean_current_velocity,sea_surface_temperature"
+    );
+    u.searchParams.set("hourly", "wave_height,swell_wave_height,sea_surface_temperature");
+    u.searchParams.set("timezone", "auto");
+    u.searchParams.set("forecast_days", "7");
     const text = await fetchText(u.toString());
     const data = JSON.parse(text);
     if (data.error) throw new Error(data.reason || data.error);
-    const hi = data.hourly;
-    if (!hi?.time?.length) throw new Error("no hourly");
-    const i = hi.time.length - 1;
-    const wst = hi.water_surface_temperature?.[i];
-    const current = {
-      sea_surface_temperature: wst,
-      wave_height: hi.wave_height?.[i],
+    const hourly_preview = buildMarineHourlyPreview(data.hourly, 8);
+    return {
+      source: u.toString(),
+      current: data.current || {},
+      timezone: data.timezone,
+      hourly_preview,
     };
-    return { source: u.toString(), current, timezone: data.timezone };
-  } catch (e1) {
-    try {
-      const u = new URL(OPEN_METEO_MARINE_API);
-      u.searchParams.set("latitude", String(lat));
-      u.searchParams.set("longitude", String(lng));
-      u.searchParams.set("current", "sea_surface_temperature,wave_height,wave_direction");
-      const text = await fetchText(u.toString());
-      const data = JSON.parse(text);
-      if (data.error) throw new Error(data.reason || data.error);
-      return { source: u.toString(), current: data.current, timezone: data.timezone };
-    } catch (e2) {
-      return err((e1 && e1.message) || (e2 && e2.message) || "marine failed");
-    }
+  } catch (e) {
+    return err(e.message || "marine failed");
   }
+}
+
+/**
+ * Open-Meteo Forecast API for the app’s lat/lng (candidate site or regulations context).
+ * @see https://open-meteo.com/en/docs — current + hourly with past_days / forecast_days.
+ */
+function buildHourlyPreview(hourly, maxRows = 8) {
+  if (!hourly?.time?.length) return [];
+  const now = Date.now();
+  const times = hourly.time;
+  let start = times.findIndex((t) => new Date(t).getTime() >= now - 30 * 60 * 1000);
+  if (start < 0) start = 0;
+  const out = [];
+  for (let i = start; i < Math.min(start + maxRows, times.length); i++) {
+    out.push({
+      time: times[i],
+      temperature_2m: hourly.temperature_2m?.[i],
+      precipitation: hourly.precipitation?.[i],
+      rain: hourly.rain?.[i],
+      showers: hourly.showers?.[i],
+      cloud_cover: hourly.cloud_cover?.[i],
+      wind_speed_10m: hourly.wind_speed_10m?.[i],
+    });
+  }
+  return out;
 }
 
 async function openMeteoForecast(lat, lng) {
@@ -92,12 +131,22 @@ async function openMeteoForecast(lat, lng) {
     const u = new URL(OPEN_METEO_FORECAST_API);
     u.searchParams.set("latitude", String(lat));
     u.searchParams.set("longitude", String(lng));
-    u.searchParams.set("current", "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m");
+    u.searchParams.set("current", "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m,cloud_cover");
+    u.searchParams.set("hourly", "temperature_2m,precipitation,rain,showers,cloud_cover,wind_speed_10m");
     u.searchParams.set("wind_speed_unit", "ms");
+    u.searchParams.set("timezone", "auto");
+    u.searchParams.set("past_days", "1");
+    u.searchParams.set("forecast_days", "2");
     const text = await fetchText(u.toString());
     const data = JSON.parse(text);
     if (data.error) throw new Error(data.reason || data.error);
-    return { source: u.toString(), current: data.current, timezone: data.timezone };
+    const hourly_preview = buildHourlyPreview(data.hourly, 8);
+    return {
+      source: u.toString(),
+      current: data.current,
+      timezone: data.timezone,
+      hourly_preview,
+    };
   } catch (e) {
     return err(e.message || "forecast failed");
   }
@@ -170,20 +219,41 @@ async function obisFetch(lat, lng) {
 }
 
 function mockMarine(lat, lng) {
+  const t0 = new Date().toISOString().slice(0, 13) + ":00";
   return {
     source: OPEN_METEO_MARINE_API,
-    current: { sea_surface_temperature: 14.9, wave_height: 1.2 },
+    current: {
+      sea_surface_temperature: 10.5,
+      wave_height: 0.9,
+      wave_direction: 265,
+      wave_period: 6,
+      wind_wave_height: 0.7,
+      swell_wave_height: 0.5,
+      ocean_current_velocity: 0.5,
+    },
     timezone: "UTC",
+    hourly_preview: [{ time: t0, wave_height: 0.9, swell_wave_height: 0.5, sea_surface_temperature: 10.5 }],
     _mock: true,
-    note: "Screening placeholder — live Open-Meteo failed.",
+    note: "Screening placeholder — live Open-Meteo Marine failed.",
   };
 }
 
 function mockForecast() {
+  const t0 = new Date().toISOString().slice(0, 13) + ":00";
   return {
     source: OPEN_METEO_FORECAST_API,
-    current: { temperature_2m: 15, wind_speed_10m: 5 },
+    current: {
+      temperature_2m: 15,
+      relative_humidity_2m: 70,
+      precipitation: 0,
+      wind_speed_10m: 5,
+      wind_direction_10m: 220,
+      cloud_cover: 40,
+    },
     timezone: "UTC",
+    hourly_preview: [
+      { time: t0, temperature_2m: 15, precipitation: 0, rain: 0, showers: 0, cloud_cover: 40, wind_speed_10m: 5 },
+    ],
     _mock: true,
   };
 }

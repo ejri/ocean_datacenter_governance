@@ -100,11 +100,18 @@ async def list_documents(
     limit: int = 50,
     offset: int = 0,
 ) -> DocumentListResponse:
-    documents = await doc_repo.list_all(limit=limit, offset=offset)
-    items = [
-        DocumentDetailResponse.model_validate(doc.model_dump()) for doc in documents
-    ]
-    return DocumentListResponse(documents=items, total=len(items))
+    try:
+        documents = await doc_repo.list_all(limit=limit, offset=offset)
+        items: list[DocumentDetailResponse] = []
+        for doc in documents:
+            try:
+                items.append(DocumentDetailResponse.model_validate(doc.model_dump()))
+            except Exception as exc:  # noqa: BLE001
+                log.warning("list_documents_skip_row", document_id=getattr(doc, "id", None), error=str(exc))
+        return DocumentListResponse(documents=items, total=len(items))
+    except Exception as exc:  # noqa: BLE001
+        log.exception("list_documents_failed", limit=limit, offset=offset, error=str(exc))
+        return DocumentListResponse(documents=[], total=0)
 
 
 @router.get("/{document_id}", response_model=DocumentDetailResponse)

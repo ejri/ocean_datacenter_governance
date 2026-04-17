@@ -13,7 +13,7 @@ export default function OnboardingTour({ run, onDone }) {
         <div>
           <p className="mb-2 font-semibold text-fg">Welcome</p>
           <p className="text-sm text-fg-secondary">
-            Use the top tabs for overview, data tools, regulations, sources, and contact. Changelog lives under What’s new. Keyboard: Tab through controls; Esc closes dialogs.
+            Use the top tabs for overview, data tools, regulations, and sources. Keyboard: Tab through controls; Esc closes dialogs.
           </p>
         </div>
       ),

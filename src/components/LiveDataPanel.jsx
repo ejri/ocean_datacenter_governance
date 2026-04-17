@@ -109,15 +109,50 @@ export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 15 }) 
             {marine?.error ? (
               <span className="text-danger">{marine.error}</span>
             ) : (
-              <div className="text-fg-secondary">
-                SST: {fmtTemp(marine?.current?.sea_surface_temperature)} · Wave: {marine?.current?.wave_height != null ? `${marine.current.wave_height} m` : "—"}
-                {marine?.current?.sea_state != null && marine.current.sea_state !== "" ? (
-                  <span className="ml-1">· Sea state: {String(marine.current.sea_state)}</span>
-                ) : null}
-              </div>
+              <>
+                <div className="text-fg-secondary">
+                  SST: {fmtTemp(marine?.current?.sea_surface_temperature)} · Significant wave:{" "}
+                  {marine?.current?.wave_height != null ? `${marine.current.wave_height} m` : "—"}
+                  {marine?.current?.wave_period != null ? ` · Period ${Number(marine.current.wave_period).toFixed(1)} s` : ""}
+                  {marine?.current?.wave_direction != null ? ` · Dir ${Math.round(marine.current.wave_direction)}°` : ""}
+                </div>
+                <div className="mt-1 text-fg-secondary">
+                  Wind waves: {marine?.current?.wind_wave_height != null ? `${marine.current.wind_wave_height} m` : "—"} · Swell:{" "}
+                  {marine?.current?.swell_wave_height != null ? `${marine.current.swell_wave_height} m` : "—"} · Surface current:{" "}
+                  {marine?.current?.ocean_current_velocity != null ? `${marine.current.ocean_current_velocity}` : "—"}
+                  {marine?.timezone ? <span className="text-fg-tertiary"> · {marine.timezone}</span> : null}
+                </div>
+                {marine?.hourly_preview?.length > 0 && (
+                  <div className="mt-3 overflow-x-auto rounded-ds border border-border bg-surface">
+                    <table className="w-full min-w-[300px] text-left text-[10px] text-fg-secondary">
+                      <caption className="sr-only">Marine hourly preview</caption>
+                      <thead>
+                        <tr className="border-b border-border bg-canvas-subtle text-fg-tertiary">
+                          <th className="px-2 py-1.5 font-semibold">Time</th>
+                          <th className="px-2 py-1.5 font-semibold">Wave m</th>
+                          <th className="px-2 py-1.5 font-semibold">Swell m</th>
+                          <th className="px-2 py-1.5 font-semibold">SST °C</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {marine.hourly_preview.map((row, idx) => (
+                          <tr key={idx} className="border-b border-border last:border-0">
+                            <td className="whitespace-nowrap px-2 py-1 font-mono text-fg">
+                              {row.time ? new Date(row.time).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric" }) : "—"}
+                            </td>
+                            <td className="px-2 py-1">{row.wave_height != null ? Number(row.wave_height).toFixed(2) : "—"}</td>
+                            <td className="px-2 py-1">{row.swell_wave_height != null ? Number(row.swell_wave_height).toFixed(2) : "—"}</td>
+                            <td className="px-2 py-1">{row.sea_surface_temperature != null ? Number(row.sea_surface_temperature).toFixed(1) : "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
             )}
             {marine?.note && <p className="mt-1 text-[10px] text-fg-tertiary">{marine.note}</p>}
-            <SourceLink href={marine?.source} label="Open-Meteo marine API" />
+            <SourceLink href={marine?.source} label="Open-Meteo Marine Weather API" />
           </div>
           <div className="rounded-ds border border-border bg-canvas-subtle p-3">
             <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -127,9 +162,48 @@ export default function LiveDataPanel({ lat, lng, siteName, pollMinutes = 15 }) 
             {forecast?.error ? (
               <span className="text-danger">{forecast.error}</span>
             ) : (
-              <div className="text-fg-secondary">
-                Air: {fmtTemp(forecast?.current?.temperature_2m)} · Wind: {forecast?.current?.wind_speed_10m != null ? `${forecast.current.wind_speed_10m} m/s` : "—"}
-              </div>
+              <>
+                <div className="text-fg-secondary">
+                  Air: {fmtTemp(forecast?.current?.temperature_2m)} · RH:{" "}
+                  {forecast?.current?.relative_humidity_2m != null ? `${Math.round(forecast.current.relative_humidity_2m)}%` : "—"} · Precip:{" "}
+                  {forecast?.current?.precipitation != null ? `${forecast.current.precipitation} mm` : "—"} · Cloud:{" "}
+                  {forecast?.current?.cloud_cover != null ? `${Math.round(forecast.current.cloud_cover)}%` : "—"}
+                </div>
+                <div className="mt-1 text-fg-secondary">
+                  Wind: {forecast?.current?.wind_speed_10m != null ? `${forecast.current.wind_speed_10m} m/s` : "—"}
+                  {forecast?.current?.wind_direction_10m != null ? ` @ ${Math.round(forecast.current.wind_direction_10m)}°` : ""}
+                  {forecast?.timezone ? <span className="text-fg-tertiary"> · {forecast.timezone}</span> : null}
+                </div>
+                {forecast?.hourly_preview?.length > 0 && (
+                  <div className="mt-3 overflow-x-auto rounded-ds border border-border bg-surface">
+                    <table className="w-full min-w-[320px] text-left text-[10px] text-fg-secondary">
+                      <caption className="sr-only">Hourly forecast preview</caption>
+                      <thead>
+                        <tr className="border-b border-border bg-canvas-subtle text-fg-tertiary">
+                          <th className="px-2 py-1.5 font-semibold">Time (local)</th>
+                          <th className="px-2 py-1.5 font-semibold">°C</th>
+                          <th className="px-2 py-1.5 font-semibold">mm</th>
+                          <th className="px-2 py-1.5 font-semibold">m/s</th>
+                          <th className="px-2 py-1.5 font-semibold">Cloud %</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {forecast.hourly_preview.map((row, idx) => (
+                          <tr key={idx} className="border-b border-border last:border-0">
+                            <td className="whitespace-nowrap px-2 py-1 font-mono text-fg">
+                              {row.time ? new Date(row.time).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric" }) : "—"}
+                            </td>
+                            <td className="px-2 py-1">{row.temperature_2m != null ? Number(row.temperature_2m).toFixed(1) : "—"}</td>
+                            <td className="px-2 py-1">{row.precipitation != null ? Number(row.precipitation).toFixed(2) : "—"}</td>
+                            <td className="px-2 py-1">{row.wind_speed_10m != null ? Number(row.wind_speed_10m).toFixed(1) : "—"}</td>
+                            <td className="px-2 py-1">{row.cloud_cover != null ? Math.round(row.cloud_cover) : "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
             )}
             <SourceLink href={forecast?.source} label="Open-Meteo forecast API" />
           </div>

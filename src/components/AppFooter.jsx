@@ -1,13 +1,12 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { DATA_FEED_API_COUNT } from "../config/dataSources";
 import NewsletterBand from "./NewsletterBand";
 
 export default function AppFooter({ onContact, onFeedback }) {
   return (
     <footer className="mt-auto border-t border-border bg-surface">
       <div className="mx-auto w-full max-w-content px-4 py-8 md:px-8">
-        <div className="grid gap-8 md:grid-cols-3">
+        <div className="grid gap-8 md:grid-cols-2">
           <div>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-tertiary">Contact</h3>
             <p className="text-sm text-fg-secondary">
@@ -33,38 +32,26 @@ export default function AppFooter({ onContact, onFeedback }) {
             <button type="button" onClick={onContact} className="mt-3 text-sm font-medium text-accent hover:underline">
               Open contact form
             </button>
-            <NewsletterBand />
+            {onFeedback ? (
+              <button type="button" onClick={onFeedback} className="mt-2 block text-sm font-medium text-accent hover:underline">
+                Send feedback
+              </button>
+            ) : null}
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-tertiary">Product</h3>
-            <ul className="space-y-2 text-sm text-fg-secondary">
-              <li>
-                <Link to="/sources" className="hover:text-accent">
-                  Data Sources ({DATA_FEED_API_COUNT} APIs)
-                </Link>
-              </li>
-              <li>
-                <Link to="/design" className="hover:text-accent">
-                  Design system preview
-                </Link>
-              </li>
-              <li>
-                <button type="button" onClick={onFeedback} className="text-left hover:text-accent">
-                  Rate this page
-                </button>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-tertiary">About</h3>
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-tertiary">About Project:</h3>
             <p className="text-sm leading-relaxed text-fg-secondary">
-              Oceanic DC Governance — West Coast environmental screening and regulation context for oceanic data centers. Z-Track (environmental) + C-Track (technical).
+              Oceanic DC Governance offers West Coast environmental screening and regulatory context for oceanic data centers to support safer infrastructure decisions. Official feeds are listed under{" "}
+              <Link to="/sources" className="font-medium text-accent hover:underline">
+                Sources
+              </Link>
+              .
             </p>
           </div>
         </div>
-        <p className="mt-8 border-t border-border pt-6 text-center text-[11px] text-fg-tertiary">
-          Data references: NOAA, EPA, DFO, CCME, NANOOS, OBIS — verify on official portals.
-        </p>
+        <div className="w-full">
+          <NewsletterBand />
+        </div>
       </div>
     </footer>
   );

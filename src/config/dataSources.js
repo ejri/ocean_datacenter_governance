@@ -3,8 +3,8 @@
  * Live fetches build request URLs from these constants + lat/lng query params.
  */
 
-/** Marine layer (hourly wave + water surface temp) — main Open-Meteo API host. */
-export const OPEN_METEO_MARINE_API = "https://api.open-meteo.com/v1/marine";
+/** Open-Meteo Marine Weather Forecast API (waves, swell, SST, currents). */
+export const OPEN_METEO_MARINE_API = "https://marine-api.open-meteo.com/v1/marine";
 export const OPEN_METEO_FORECAST_API = "https://api.open-meteo.com/v1/forecast";
 export const OPEN_METEO_MARINE_DOCS = "https://open-meteo.com/en/docs/marine-weather-api";
 

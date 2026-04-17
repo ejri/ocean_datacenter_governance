@@ -2,15 +2,12 @@ import React, { useState, useEffect, useMemo } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import CANDIDATE_SITES, { PLUME_DEFAULTS } from "./data/sites";
 import SPECIES_DATA from "./data/species";
-import { Badge } from "./components/UIComponents";
 import TabIntro from "./components/TabIntro";
 import DataWorkspace from "./DataWorkspace";
 import DataSourcesSection from "./components/DataSourcesSection";
 import AppFooter from "./components/AppFooter";
 import ContactModal from "./components/ContactModal";
 import FeedbackModal from "./components/FeedbackModal";
-import WhatsNewModal from "./components/WhatsNewModal";
-import NotificationBell from "./components/NotificationBell";
 import OnboardingTour, { shouldAutoStartTour } from "./components/OnboardingTour";
 import RegulationsPage from "./components/RegulationsPage";
 import { PRIMARY_TABS, DATA_SUBTABS } from "./copy/tabCopy";
@@ -50,7 +47,6 @@ export default function GovernanceApp() {
   const [plume, setPlume] = useState(PLUME_DEFAULTS);
   const [contactOpen, setContactOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const [tourRun, setTourRun] = useState(false);
 
   const updatePlume = (key, value) => setPlume((p) => ({ ...p, [key]: value }));
@@ -85,44 +81,13 @@ export default function GovernanceApp() {
       <OnboardingTour run={tourRun} onDone={() => setTourRun(false)} />
 
       <header className="sticky top-0 z-50 border-b border-border bg-surface/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-content flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ds-xl border border-border bg-canvas-subtle text-lg shadow-card" aria-hidden>
-              🌊
-            </div>
-            <div className="min-w-0">
-              <h1 className="truncate text-sm font-bold tracking-tight text-fg md:text-base">Oceanic DC Governance</h1>
-              <p className="hidden text-[11px] text-fg-tertiary sm:block">West Coast screening & regulation context</p>
-            </div>
+        <div className="mx-auto flex max-w-content items-center gap-3 px-4 py-3 md:px-8">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ds-xl border border-border bg-canvas-subtle text-lg shadow-card" aria-hidden>
+            🌊
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <Badge color="#16a34a">LIVE DATA</Badge>
-            <Badge color="#0d9488">v0.5</Badge>
-            <NotificationBell />
-            <button
-              type="button"
-              onClick={() => setTourRun(true)}
-              className="rounded-ds border border-border bg-canvas-subtle px-3 py-2 text-xs font-medium text-fg-secondary transition-colors duration-fast hover:bg-canvas-muted focus:outline-none focus-visible:shadow-focus"
-              title="Start guided tour"
-            >
-              Tour
-            </button>
-            <button
-              type="button"
-              onClick={() => setWhatsNewOpen(true)}
-              className="rounded-ds border border-border bg-canvas-subtle px-3 py-2 text-xs font-medium text-fg-secondary transition-colors duration-fast hover:bg-canvas-muted focus:outline-none focus-visible:shadow-focus"
-              title="Changelog and release notes"
-            >
-              What’s new
-            </button>
-            <button
-              type="button"
-              onClick={() => setFeedbackOpen(true)}
-              className="rounded-ds border border-border bg-canvas-subtle px-3 py-2 text-xs font-medium text-fg-secondary transition-colors duration-fast hover:bg-canvas-muted focus:outline-none focus-visible:shadow-focus"
-              title="Rate this page"
-            >
-              Feedback
-            </button>
+          <div className="min-w-0">
+            <h1 className="truncate text-sm font-bold tracking-tight text-fg md:text-base">Oceanic DC Governance</h1>
+            <p className="hidden text-[11px] text-fg-tertiary sm:block">West Coast screening & regulation context</p>
           </div>
         </div>
         <nav className="border-t border-border bg-canvas-subtle px-2 md:px-6" aria-label="Primary sections">
@@ -244,7 +209,6 @@ export default function GovernanceApp() {
 
       <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
       <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
-      <WhatsNewModal open={whatsNewOpen} onClose={() => setWhatsNewOpen(false)} />
     </div>
   );
 }
