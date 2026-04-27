@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Any
 
 from elasticsearch import AsyncElasticsearch
 from fastapi import Depends, Request
@@ -10,7 +10,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from src.infra.chunk_repo import ElasticChunkRepository
 from src.infra.docling import DoclingServiceClient
 from src.infra.document_repo import ElasticDocumentRepository
-from src.infra.embeddings import SentenceTransformerEmbeddings
 from src.infra.scraper import Crawl4AIScraper
 
 
@@ -25,6 +24,7 @@ class Settings(BaseSettings):
     elasticsearch_index_prefix: str = "ocean"
     embedding_model: str = "google/embeddinggemma-300m"
     docling_service_url: str = "http://localhost:8001"
+    enable_embeddings: bool = False
 
     # News providers
     gnews_api_key: str = ""
@@ -32,6 +32,15 @@ class Settings(BaseSettings):
     news_provider_timeout: int = 20
     news_duckduckgo_region: str = "us-en"
     news_duckduckgo_safesearch: str = "moderate"
+
+    # SMTP (contact + newsletter forms)
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from_email: str = ""
+    contact_to_email: str = ""
+    newsletter_to_email: str = ""
 
 
 @lru_cache
@@ -43,8 +52,11 @@ def _get_es_client(request: Request) -> AsyncElasticsearch:
     return request.app.state.es_client
 
 
-def _get_embedding_service(request: Request) -> SentenceTransformerEmbeddings:
-    return request.app.state.embedding_service
+def _get_embedding_service(request: Request) -> Any:
+    svc = getattr(request.app.state, "embedding_service", None)
+    if svc is None:
+        raise RuntimeError("Embedding service unavailable (check HF_TOKEN / model download)")
+    return svc
 
 
 def _get_docling_client(request: Request) -> DoclingServiceClient:
@@ -95,7 +107,7 @@ def _get_news_providers(
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 DocumentRepoDep = Annotated[ElasticDocumentRepository, Depends(_get_document_repo)]
 ChunkRepoDep = Annotated[ElasticChunkRepository, Depends(_get_chunk_repo)]
-EmbeddingServiceDep = Annotated[SentenceTransformerEmbeddings, Depends(_get_embedding_service)]
+EmbeddingServiceDep = Annotated[Any, Depends(_get_embedding_service)]
 DoclingClientDep = Annotated[DoclingServiceClient, Depends(_get_docling_client)]
 NewsProvidersDep = Annotated[list, Depends(_get_news_providers)]
 

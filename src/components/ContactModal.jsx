@@ -1,76 +1,45 @@
 import React, { useState } from "react";
 import { toast } from "sonner";
 
-const formspree = () => (import.meta.env?.VITE_FORMSPREE_CONTACT || "").trim();
-
-const emailJs = () => ({
-  serviceId: (import.meta.env?.VITE_EMAILJS_SERVICE_ID || "").trim(),
-  templateId: (import.meta.env?.VITE_EMAILJS_TEMPLATE_ID || "").trim(),
-  publicKey: (import.meta.env?.VITE_EMAILJS_PUBLIC_KEY || "").trim(),
-});
-
 export default function ContactModal({ open, onClose }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [gotcha, setGotcha] = useState("");
   const [sending, setSending] = useState(false);
 
   if (!open) return null;
 
   const submit = async (e) => {
     e.preventDefault();
-    const ej = emailJs();
-    if (ej.serviceId && ej.templateId && ej.publicKey) {
-      setSending(true);
-      try {
-        const r = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            service_id: ej.serviceId,
-            template_id: ej.templateId,
-            user_id: ej.publicKey,
-            template_params: {
-              from_name: name,
-              reply_to: email,
-              message,
-              title: `Oceanic DC Governance — ${name || "contact"}`,
-            },
-          }),
-        });
-        if (!r.ok) throw new Error(await r.text());
-        toast.success("Message sent via EmailJS.");
-        setName("");
-        setEmail("");
-        setMessage("");
-        onClose();
-      } catch {
-        toast.error("EmailJS send failed. Check template param names and keys.");
-      }
-      setSending(false);
-      return;
-    }
-
-    const url = formspree();
-    if (!url) {
-      toast.error("Configure EmailJS (VITE_EMAILJS_*) or Formspree (VITE_FORMSPREE_CONTACT).");
-      return;
-    }
     setSending(true);
     try {
-      const r = await fetch(url, {
+      const r = await fetch("/api/forms/contact", {
         method: "POST",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, message, _subject: `Oceanic DC Governance — ${name || "contact"}` }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          email,
+          message,
+          // Honeypot spam protection (hidden field)
+          _gotcha: gotcha,
+        }),
       });
-      if (!r.ok) throw new Error("Send failed");
-      toast.success("Message sent. We will get back to you shortly.");
+      if (!r.ok) {
+        const detail = await r
+          .json()
+          .then((j) => (typeof j?.detail === "string" ? j.detail : "Send failed"))
+          .catch(() => "Send failed");
+        throw new Error(detail);
+      }
+      toast.success("Sent!");
       setName("");
       setEmail("");
       setMessage("");
+      setGotcha("");
       onClose();
-    } catch {
-      toast.error("Could not send. Check the form endpoint or try again.");
+    } catch (err) {
+      toast.error(err?.message || "Send failed.");
     }
     setSending(false);
   };
@@ -87,9 +56,6 @@ export default function ContactModal({ open, onClose }) {
             ✕
           </button>
         </div>
-        <p className="mb-3 text-xs text-fg-secondary">
-          Uses <strong className="text-fg">EmailJS</strong> when <code className="font-mono">VITE_EMAILJS_*</code> are set; otherwise Formspree if configured.
-        </p>
         <form onSubmit={submit} className="flex flex-col gap-3">
           <label className="text-xs font-medium text-fg-secondary">
             Name
@@ -103,6 +69,15 @@ export default function ContactModal({ open, onClose }) {
             Message
             <textarea required rows={4} value={message} onChange={(e) => setMessage(e.target.value)} className="mt-1 w-full resize-y rounded-ds border border-border px-3 py-2 text-sm focus:outline-none focus-visible:shadow-focus" />
           </label>
+          <input
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            name="_gotcha"
+            value={gotcha}
+            onChange={(e) => setGotcha(e.target.value)}
+            style={{ display: "none" }}
+          />
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={onClose} className="rounded-ds border border-border px-4 py-2 text-sm font-medium text-fg-secondary hover:bg-canvas-subtle">
               Cancel

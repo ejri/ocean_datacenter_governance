@@ -205,7 +205,7 @@ export default function GovernanceApp() {
 
       </main>
 
-      <AppFooter onContact={() => setContactOpen(true)} onFeedback={() => setFeedbackOpen(true)} />
+      <AppFooter onContact={() => setContactOpen(true)} />
 
       <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
       <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />

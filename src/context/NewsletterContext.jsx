@@ -1,15 +1,6 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-const newsletterAction = () =>
-  (
-    import.meta.env?.VITE_MAILCHIMP_POST_URL ||
-    import.meta.env?.VITE_MAILCHIMP_URL ||
-    import.meta.env?.VITE_NEWSLETTER_ACTION ||
-    import.meta.env?.VITE_FORMSPREE_NEWSLETTER ||
-    ""
-  ).trim();
-
 const NewsletterContext = createContext(null);
 
 export function NewsletterProvider({ children }) {
@@ -20,35 +11,34 @@ export function NewsletterProvider({ children }) {
   const submit = useCallback(
     async (e) => {
       e?.preventDefault?.();
-      const url = newsletterAction();
-      if (!url) {
-        toast.message("Newsletter not configured", {
-          description: "Set VITE_MAILCHIMP_POST_URL (or VITE_NEWSLETTER_ACTION). Double opt-in applies when your provider is connected.",
-        });
-        return;
-      }
       if (!email.trim()) {
         toast.error("Enter your email.");
         return;
       }
       setBusy(true);
       try {
-        const r = await fetch(url, {
+        const r = await fetch("/api/forms/newsletter", {
           method: "POST",
-          headers: { Accept: "application/json", "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             email: email.trim(),
             regulation_updates: regUpdates,
-            _subject: "Oceanic DC Governance newsletter",
+            _gotcha: "",
           }),
         });
-        if (!r.ok) throw new Error("bad");
-        toast.success("Check your inbox to confirm (double opt-in).");
+        if (!r.ok) {
+          const detail = await r
+            .json()
+            .then((j) => (typeof j?.detail === "string" ? j.detail : "Subscribe failed"))
+            .catch(() => "Subscribe failed");
+          throw new Error(detail);
+        }
+        toast.success("Subscribed!");
         setEmail("");
         setRegUpdates(true);
       } catch (err) {
         console.error("Newsletter submit", err);
-        toast.error("Subscription request failed.");
+        toast.error(err?.message || "Subscribe failed.");
       }
       setBusy(false);
     },

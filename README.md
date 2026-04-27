@@ -57,6 +57,12 @@ ETL: NOAA ERDDAP, NANOOS, WCOFS, DART, SCIP, OBIS
 5. **Migration Forecasting** — Calendar, shift rates, habitat loss projections, ML roadmap
 6. **AI Assistant** — Claude RAG over regulatory + scientific corpus
 
+## Future updates
+
+- [ ] Restore a footer contact CTA (e.g. “Open contact form”)
+- [ ] Restore a newsletter header label (e.g. “Subscribe for updates”)
+- [ ] RAG: document search in the Document Library
+
 ## Data Sources
 
 EPA Region 10 (2003), CCME, Canada Fisheries Act, NOAA CoastWatch, NANOOS, WCOFS, DART, DFO SCIP, OBIS, peer-reviewed literature.

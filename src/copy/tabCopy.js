@@ -47,5 +47,5 @@ export const DATA_SUBTABS = [
   { id: "species", label: "Species", icon: "🐟", title: "Species thresholds", description: "Thermal tolerance bands and literature-backed notes for focal species and habitats." },
   { id: "plume", label: "Plume", icon: "🌡", title: "Plume simulator", description: "Screening-grade 2D thermal field—tune power, ΔT, current, and depth; not a permit model." },
   { id: "migration", label: "Migration", icon: "📊", title: "Migration & habitat", description: "Timing grid and habitat-loss references used in regional planning discussions." },
-  { id: "documents", label: "Library", icon: "📄", title: "Document library", description: "Upload PDFs and URLs for chunking and search—requires the FastAPI backend and Elasticsearch stack." },
+  { id: "documents", label: "Library", icon: "📄", title: "Document library", description: "RAG — document search will be added in a future update. Upload PDFs and URLs for chunking and search—requires the FastAPI backend and Elasticsearch stack." },
 ];

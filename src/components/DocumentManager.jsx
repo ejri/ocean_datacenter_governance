@@ -263,6 +263,21 @@ export default function DocumentManager() {
           </button>
         </div>
 
+        <p
+          style={{
+            marginBottom: 16,
+            padding: "10px 14px",
+            borderRadius: 8,
+            border: `1px solid ${THEME.border}`,
+            background: THEME.bgPanel,
+            fontSize: 12,
+            color: THEME.textMuted,
+            fontFamily: "'DM Sans', sans-serif",
+          }}
+        >
+          <strong style={{ color: THEME.text }}>RAG</strong> — document search will be added in a future update.
+        </p>
+
         {loading && documents.length === 0 && (
           <div style={{ textAlign: "center", padding: 24, color: THEME.textMuted, fontSize: 13 }}>
             Loading documents...

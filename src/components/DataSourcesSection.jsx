@@ -8,13 +8,9 @@ export default function DataSourcesSection({ title = "Verify against primary sou
       className={`rounded-ds-xl border border-border bg-canvas-subtle p-4 ${className}`}
       aria-labelledby="data-sources-heading"
     >
-      <h2 id="data-sources-heading" className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-tertiary">
+      <h2 id="data-sources-heading" className="mb-3 text-xs font-semibold uppercase tracking-wide text-fg-tertiary">
         {title}
       </h2>
-      <p className="mb-3 text-xs text-fg-secondary">
-        URLs are defined in <code className="rounded bg-canvas-muted px-1 font-mono text-[10px]">src/config/dataSources.js</code> — not duplicated in components. Live panels show ISO{" "}
-        <strong className="font-medium text-fg">Last updated</strong> and per-block <strong className="font-medium text-fg">Source</strong> links.
-      </p>
       <ul className="mb-3 grid gap-2 sm:grid-cols-2">
         {DATA_FEED_ENDPOINTS.map((ds) => (
           <li key={ds.name} className="flex flex-wrap items-start justify-between gap-2 rounded-ds border border-border bg-surface px-3 py-2 text-xs">
