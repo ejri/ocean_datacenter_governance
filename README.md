@@ -66,3 +66,7 @@ ETL: NOAA ERDDAP, NANOOS, WCOFS, DART, SCIP, OBIS
 ## Data Sources
 
 EPA Region 10 (2003), CCME, Canada Fisheries Act, NOAA CoastWatch, NANOOS, WCOFS, DART, DFO SCIP, OBIS, peer-reviewed literature.
+
+## Licence
+
+Code in this repository is licensed under the [GNU General Public License v3.0](LICENSE).

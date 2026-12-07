@@ -1,7 +1,7 @@
 {
   "name": "oceanic-dc-governance",
   "version": "0.1.0",
-  "description": "Oceanic Data Center Governance Platform — West Coast Environmental Impact Assessment & Regulation. Integrates RAG, thermal plume simulation, species thermal thresholds, regulatory framework analysis, and migration forecasting.",
+  "description": "Oceanic Data Center Governance Platform \u2014 West Coast Environmental Impact Assessment & Regulation. Integrates RAG, thermal plume simulation, species thermal thresholds, regulatory framework analysis, and migration forecasting.",
   "private": true,
   "type": "module",
   "scripts": {
@@ -30,5 +30,6 @@
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
     "vite": "^6.0.0"
-  }
+  },
+  "license": "GPL-3.0-only"
 }
